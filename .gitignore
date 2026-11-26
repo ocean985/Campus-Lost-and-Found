@@ -1,0 +1,11 @@
+# secrets and local files
+.env
+*.db
+# python
+venv/
+.venv/
+__pycache__/
+*.pyc
+# node
+node_modules/
+dist/
