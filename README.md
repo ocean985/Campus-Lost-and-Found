@@ -1,2 +1,241 @@
-# Campus-Lost-and-Found
-CS 315
+<div align="center">
+
+# 🔎 Campus Lost & Found
+
+**Lost it? Found it? Post it here.**
+
+A web app where students post lost and found items, search what's been reported around campus,
+and mark items as claimed once they're back with their owner.
+
+CS 315 Internet Programming · Fall 2026 · Truman State University
+
+[![Backend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml)
+[![Frontend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml)
+
+![Campus Lost & Found home page](docs/screenshots/home.jpg)
+
+</div>
+
+## Contents
+
+- [The problem](#the-problem)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Getting started](#getting-started)
+- [API](#api)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Team](#team)
+- [Use of generative AI](#use-of-generative-ai)
+
+## The problem
+
+Lost items on campus end up scattered across front desks, group chats and flyers. Someone who
+loses a calculator in Ophelia Parrish has no single place to check, and someone who finds one has
+no easy way to reach the owner. **Campus Lost & Found** puts every report in one searchable list,
+with a way to contact the poster and mark the item as claimed.
+
+## Features
+
+| | |
+|---|---|
+| 📝 **Post a report** | Lost or found, with item, category, where, when, a description and a contact email |
+| 🔍 **Search and filter** | Keyword search across item, description and location; Lost/Found tabs; category filter |
+| 📄 **Report page** | Full details and a one-click email to the poster |
+| ✅ **Mark as claimed** | Claimed items stay visible but are greyed out with a *Claimed* badge |
+| ✏️ **Edit and delete** | Fix a report or remove it (with a confirm step) |
+| 🛡️ **Validation on both sides** | The form explains mistakes field by field; the API rejects bad data with `400` even without the form |
+| 📱 **Works everywhere** | Phone and desktop layouts, dark mode, keyboard and screen-reader friendly |
+
+## Screenshots
+
+| Browse and filter | Report page |
+|---|---|
+| ![Filtered to lost items](docs/screenshots/filter-lost.jpg) | ![Report detail page](docs/screenshots/detail.jpg) |
+| **Form validation** | **Dark mode** |
+| ![Form showing validation messages](docs/screenshots/form-validation.jpg) | ![Home page in dark mode](docs/screenshots/home-dark.jpg) |
+
+<p align="center"><img src="docs/screenshots/mobile.jpg" width="280" alt="Home page on a phone"></p>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["React + TypeScript<br/>(browser, port 5173)"] -- "HTTP + JSON<br/>/api/reports" --> B["Flask REST API<br/>(port 5000)"]
+    B -- "SQL with ? placeholders" --> C[("SQLite<br/>lostfound.db")]
+    C -- rows --> B
+    B -- "JSON + status code<br/>200 / 201 / 400 / 404" --> A
+```
+
+1. The user does something in the React app, for example submits the *Post a report* form.
+2. The form is checked in the browser first, then sent as JSON to the Flask API (`POST /api/reports`).
+3. Flask validates it again, saves it to SQLite and returns the saved report with `201 Created`.
+4. React shows the new report. Errors come back as `400` with a message per field, or `404` for missing reports.
+
+| Part | Technology |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, React Router |
+| Backend | Python, Flask, flask-cors, python-dotenv |
+| Database | SQLite (one `reports` table) |
+| Testing | pytest, Postman/Newman, Vitest, Playwright, GitHub Actions |
+| Tools | VS Code, Postman, browser DevTools, GitHub |
+
+## Getting started
+
+You need **Python 3.10+** and **Node.js 20+**.
+
+### 1. Backend (terminal 1)
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # optional: change port, database path, CORS origins
+python seed.py                     # optional: adds 5 sample reports
+python app.py                      # API on http://127.0.0.1:5000
+```
+
+### 2. Frontend (terminal 2)
+
+```bash
+cd frontend
+npm install
+npm run dev                        # app on http://localhost:5173
+```
+
+Open **http://localhost:5173**. In development, Vite forwards `/api` requests to Flask.
+
+> [!TIP]
+> **On a Mac?** AirPlay Receiver also uses port 5000, so `http://localhost:5000` can reach AirPlay
+> (403, empty page) instead of Flask. Use **`http://127.0.0.1:5000`** for the API and in Postman.
+> The frontend already does. You can also turn AirPlay Receiver off in
+> *System Settings → General → AirDrop & Handoff*.
+
+> [!NOTE]
+> No backend running? `npm run dev:mock` starts the frontend on fake data that behaves like the real API.
+
+## API
+
+Base URL: `http://127.0.0.1:5000`. Everything is JSON.
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| `GET` | `/api/reports?q=&category=&type=` | `200` + list, newest first | `400` bad `type` filter |
+| `GET` | `/api/reports/<id>` | `200` + report | `404` |
+| `POST` | `/api/reports` | `201` + new report | `400` |
+| `PUT` | `/api/reports/<id>` | `200` + updated report | `400`, `404` |
+| `PATCH` | `/api/reports/<id>/claim` | `200`, `status` becomes `claimed` | `404` |
+| `DELETE` | `/api/reports/<id>` | `200` + `{"message": ...}` | `404` |
+
+<details>
+<summary><b>Report fields</b></summary>
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | number | Set by the server |
+| `type` | text | `lost` or `found` |
+| `item_name` | text | Required, max 100 characters |
+| `category` | text | Required, max 50 |
+| `description` | text | Required, max 1000 |
+| `location` | text | Required, max 200 |
+| `date` | text | Required, `YYYY-MM-DD`, not in the future |
+| `contact_email` | text | Required, valid email, max 254 |
+| `status` | text | `open` or `claimed`; set by the server |
+| `created_at` | text | Set by the server (UTC) |
+
+</details>
+
+<details>
+<summary><b>Example: create a report</b></summary>
+
+```bash
+curl -X POST http://127.0.0.1:5000/api/reports \
+  -H "Content-Type: application/json" \
+  -d '{"type":"found","item_name":"Gray Hoodie","category":"Clothing",
+       "description":"Size medium, left on a chair.","location":"Magruder Hall",
+       "date":"2026-11-18","contact_email":"student4@example.com"}'
+```
+
+`201 Created`
+```json
+{
+  "id": 6, "type": "found", "item_name": "Gray Hoodie", "category": "Clothing",
+  "description": "Size medium, left on a chair.", "location": "Magruder Hall",
+  "date": "2026-11-18", "contact_email": "student4@example.com",
+  "status": "open", "created_at": "2026-11-28 18:04:11"
+}
+```
+
+</details>
+
+<details>
+<summary><b>Example: validation error</b></summary>
+
+`POST /api/reports` with a bad email and a future date returns `400 Bad Request`:
+```json
+{
+  "error": "Validation failed.",
+  "details": {
+    "contact_email": "contact_email is not a valid email address.",
+    "date": "date cannot be in the future."
+  }
+}
+```
+
+</details>
+
+## Testing
+
+| What | Tool | Run it |
+|---|---|---|
+| Backend unit tests (28) | pytest | `cd backend && python -m pytest -v` |
+| API tests, every endpoint and error (31 requests) | Postman / Newman | `npx newman run tests/postman/campus-lost-and-found.postman_collection.json` |
+| Frontend unit tests | Vitest | `cd frontend && npm test` |
+| Browser tests against the real backend, desktop + phone | Playwright | `cd frontend && npm run test:e2e` |
+
+All of them run on every pull request through GitHub Actions. **[docs/TESTING.md](docs/TESTING.md)** maps each
+scenario in our proposal to its tests and includes the live demo script.
+
+## Project structure
+
+```
+Campus-Lost-and-Found/
+├── backend/
+│   ├── app.py              Flask API: routes, validation, SQLite
+│   ├── seed.py             adds 5 sample reports
+│   ├── tests/test_api.py   pytest suite
+│   └── .env.example        settings (port, database path, CORS)
+├── frontend/
+│   ├── src/api/            every API call in one place
+│   ├── src/pages/          Browse, Report, Post, Edit, 404
+│   ├── src/components/     form, cards, icons, toast
+│   └── e2e/                Playwright browser tests
+├── tests/postman/          Postman collection
+├── docs/
+│   ├── TESTING.md          test plan, demo script, evidence checklist
+│   └── screenshots/
+└── .github/workflows/      CI
+```
+
+## Team
+
+| Member | Proposal | Build |
+|---|---|---|
+| Betel | Project overview and problem | |
+| Saron | User workflow, minimum working version | |
+| Ocean | Technologies and architecture | Backend: Flask API, database, pytest suite |
+| Tutu | Testing, work plan, coordination, AI use | Frontend, Postman collection, CI |
+| Eyael | Testing, work plan, coordination, AI use | |
+
+**How we work:** each feature goes on its own branch and into a pull request, and another member reviews it before it's merged.
+No one pushes straight to `main`. Secrets go in `backend/.env`, which git ignores.
+
+## Use of generative AI
+
+As planned in our proposal, team members used AI tools (ChatGPT, Claude and GitHub Copilot, depending on the
+member) for brainstorming, explaining errors and unfamiliar code, debugging, suggesting test cases and
+proofreading. Claude was used to help build the frontend, the Postman collection and this documentation.
+The member who added AI-assisted code reviewed, tested and understood it before opening a pull request,
+and no passwords, keys or personal data were shared with AI tools. The final report lists the tools in more detail.
