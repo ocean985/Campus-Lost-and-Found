@@ -1,0 +1,1248 @@
+{
+  "info": {
+    "name": "Campus Lost & Found API",
+    "description": "Tests every endpoint of the Flask backend, including error cases.\n\nRun the whole collection in order (Collection Runner, or `npx newman run`). It creates one report, then reads, edits, claims and deletes it, so the database ends up the way it started.\n\nbaseUrl uses 127.0.0.1, not localhost: on Macs, AirPlay Receiver also uses port 5000.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "reportId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create (POST)",
+      "item": [
+        {
+          "name": "Create a valid report \u2192 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "description": "Saves the new id in {{reportId}} for the rest of the run.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const r = pm.response.json();",
+                  "pm.test('returns the saved report with an id', () => { pm.expect(r.id).to.be.a('number'); pm.expect(r.item_name).to.eql('Postman Test Umbrella'); });",
+                  "pm.test('server sets status to open', () => pm.expect(r.status).to.eql('open'));",
+                  "pm.test('server sets created_at', () => pm.expect(r.created_at).to.be.a('string'));",
+                  "pm.collectionVariables.set('reportId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing item_name \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the item_name field', () => pm.expect(body.details).to.have.property('item_name'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Blank fields (spaces only) \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"\",\n  \"location\": \"   \",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the location field', () => pm.expect(body.details).to.have.property('location'));",
+                  "pm.test('details names the description field', () => pm.expect(body.details).to.have.property('description'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad email \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the contact_email field', () => pm.expect(body.details).to.have.property('contact_email'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Future date \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2099-01-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the date field', () => pm.expect(body.details).to.have.property('date'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong date format \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"11/01/2026\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the date field', () => pm.expect(body.details).to.have.property('date'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "type not lost/found \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"stolen\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the type field', () => pm.expect(body.details).to.have.property('type'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "item_name over 100 chars \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the item_name field', () => pm.expect(body.details).to.have.property('item_name'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Number instead of text \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": 12345,\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the location field', () => pm.expect(body.details).to.have.property('location'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Body is not JSON \u2192 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "this is not json"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Read (GET)",
+      "item": [
+        {
+          "name": "List all \u2192 200, newest first",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const list = pm.response.json();",
+                  "pm.test('returns an array', () => pm.expect(list).to.be.an('array'));",
+                  "pm.test('includes the report we created', () => pm.expect(list.map(r => r.id)).to.include(pm.collectionVariables.get('reportId')));",
+                  "pm.test('newest first (ids go down)', () => { for (let i = 1; i < list.length; i++) pm.expect(list[i-1].id).to.be.above(list[i].id); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter type=lost \u2192 only lost",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?type=lost",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "lost"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('every result is lost', () => pm.response.json().forEach(r => pm.expect(r.type).to.eql('lost')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter type=FOUND (any case) \u2192 only found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?type=FOUND",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "FOUND"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('every result is found', () => pm.response.json().forEach(r => pm.expect(r.type).to.eql('found')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter category=umbrella (any case)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?category=umbrella",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "umbrella"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const list = pm.response.json();",
+                  "pm.test('every result is an Umbrella', () => list.forEach(r => pm.expect(r.category.toLowerCase()).to.eql('umbrella')));",
+                  "pm.test('includes our report', () => pm.expect(list.map(r => r.id)).to.include(pm.collectionVariables.get('reportId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search q=wooden handle \u2192 finds it",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?q=wooden handle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "wooden handle"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('search matches the description', () => pm.expect(pm.response.json().map(r => r.id)).to.include(pm.collectionVariables.get('reportId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search + filters combined",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?q=umbrella&type=lost&category=Umbrella",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "umbrella"
+                },
+                {
+                  "key": "type",
+                  "value": "lost"
+                },
+                {
+                  "key": "category",
+                  "value": "Umbrella"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('all filters applied', () => pm.response.json().forEach(r => { pm.expect(r.type).to.eql('lost'); pm.expect(r.category.toLowerCase()).to.eql('umbrella'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SQL injection in search is just text",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?q=' OR 1=1 --",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "' OR 1=1 --"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('returns no rows (the quote is searched as plain text)', () => pm.expect(pm.response.json()).to.have.length(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad type filter \u2192 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?type=stolen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "stolen"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the type field', () => pm.expect(body.details).to.have.property('type'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get one \u2192 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const r = pm.response.json();",
+                  "pm.test('right report', () => pm.expect(r.id).to.eql(pm.collectionVariables.get('reportId')));",
+                  "pm.test('has every column', () => pm.expect(r).to.have.all.keys('id','type','item_name','category','description','location','date','contact_email','status','created_at'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get unknown id \u2192 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Update (PUT / PATCH)",
+      "item": [
+        {
+          "name": "Edit report \u2192 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"found\",\n  \"item_name\": \"Postman Test Umbrella (edited)\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const r = pm.response.json();",
+                  "pm.test('item_name changed', () => pm.expect(r.item_name).to.eql('Postman Test Umbrella (edited)'));",
+                  "pm.test('type changed to found', () => pm.expect(r.type).to.eql('found'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit was saved (GET again)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('change is in the database', () => pm.expect(pm.response.json().item_name).to.eql('Postman Test Umbrella (edited)'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit with bad data \u2192 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"nope\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "const body = pm.response.json();",
+                  "pm.test('error says validation failed', () => pm.expect(body.error).to.eql('Validation failed.'));",
+                  "pm.test('details names the contact_email field', () => pm.expect(body.details).to.have.property('contact_email'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit unknown id \u2192 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"lost\",\n  \"item_name\": \"Postman Test Umbrella\",\n  \"category\": \"Umbrella\",\n  \"description\": \"Red folding umbrella with a wooden handle.\",\n  \"location\": \"Magruder Hall 2001\",\n  \"date\": \"2026-11-01\",\n  \"contact_email\": \"postman@truman.edu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark as claimed \u2192 200",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}",
+                "claim"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('status is now claimed', () => pm.expect(pm.response.json().status).to.eql('claimed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claim unknown id \u2192 404",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/999999/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "999999",
+                "claim"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Delete (DELETE)",
+      "item": [
+        {
+          "name": "Delete report \u2192 200 + message",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has a message', () => pm.expect(pm.response.json().message).to.include('deleted'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted report is gone \u2192 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete it again \u2192 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Other errors",
+      "item": [
+        {
+          "name": "Unknown route \u2192 JSON 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/nope",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "nope"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong method \u2192 JSON 405",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 405', () => pm.response.to.have.status(405));",
+                  "pm.test('response is JSON', () => pm.response.to.be.json);",
+                  "pm.test('has an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
