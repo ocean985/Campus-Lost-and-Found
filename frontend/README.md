@@ -38,13 +38,14 @@ The e2e tests create their own report and delete it at the end, so your data is 
 
 | URL | Screen | API calls |
 |---|---|---|
-| `/` | Records: desk totals, search, Lost/Found, category, Open/Claimed, sortable table | `GET /api/reports` (totals) and `GET /api/reports?q=&type=&category=` (table) |
+| `/` | Landing: live totals, latest ticket, how it works, recently logged, campus map, desk log | `GET /api/reports` |
+| `/records` | Records: desk totals, search, Lost/Found, category, Open/Claimed, sortable table | `GET /api/reports` (totals) and `GET /api/reports?q=&type=&category=` (table) |
 | `/reports/:id` | Records with the ticket panel open (full screen on phones): details, email, mark claimed, edit, delete | `GET /api/reports/:id`, `PATCH /claim`, `DELETE` |
 | `/reports/new` | Log item form | `POST /api/reports` |
 | `/reports/:id/edit` | Edit form | `GET`, `PUT /api/reports/:id` |
 | anything else | Not found | |
 
-Filters and sorting live in the URL (`/?type=lost&status=open&sort=date&dir=asc`), so a view can be bookmarked.
+Filters and sorting live in the URL (`/records?type=lost&status=open&sort=date&dir=asc`), so a view can be bookmarked.
 `q`, `type` and `category` are sent to the backend; `status` and sorting are applied in the browser.
 
 ## Design
@@ -56,6 +57,7 @@ Claiming a ticket stamps it *Claimed* and turns it into a lilac carbon copy; del
 and tears a red hatched edge before the row is removed. The stamps are SVG impressions (`components/Stamp.tsx`).
 One typeface (Archivo, bundled, works offline) at two widths: condensed capitals for labels, normal width for everything else.
 Colors are CSS variables at the top of `src/index.css`.
+Motion (counts ticking up, the ticket tearing open, rows settling in, sections revealing) is short and switches off when the system asks for reduced motion.
 
 ## How it handles errors
 
@@ -75,7 +77,10 @@ src/
   types.ts                Report type + category list (matches the database columns)
   validation.ts           form rules, mirrors the backend
   format.ts               dates and ticket numbers
+  pages/Home.tsx          landing page (all figures come live from the API)
   pages/Records.tsx       totals, filters, sortable table; opens the ticket panel
+  components/CampusMap    schematic building map of open items (not to scale)
+  hooks/motion.ts         count-up numbers and scroll reveal (off with reduced motion)
   components/TicketPanel  one ticket: details, claim, edit, delete (with confirm)
   components/ReportForm   log / edit form
   components/             Stamp, Chips, CategoryIcon, Toast

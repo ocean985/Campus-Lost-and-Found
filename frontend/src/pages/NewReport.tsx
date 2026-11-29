@@ -13,7 +13,7 @@ export default function NewReport() {
 
   return (
     <div className="form-page">
-      <Link to="/" className="back"><ArrowLeft size={16} aria-hidden="true" /> Records</Link>
+      <Link to="/records" className="back"><ArrowLeft size={16} aria-hidden="true" /> Records</Link>
       <h1>Log an item</h1>
       <p className="lede">Creates a new ticket in the records. Every field is required.</p>
       <ReportForm

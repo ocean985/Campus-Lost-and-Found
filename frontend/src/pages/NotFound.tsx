@@ -1,6 +1,6 @@
-import { SearchX } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import EmptyArt from '../components/EmptyArt'
 
 export default function NotFound({ what = 'page' }: { what?: 'page' | 'ticket' }) {
   useEffect(() => {
@@ -8,12 +8,12 @@ export default function NotFound({ what = 'page' }: { what?: 'page' | 'ticket' }
   }, [])
   return (
     <div className="notfound">
-      <SearchX size={36} aria-hidden="true" />
+      <EmptyArt kind="missing" />
       <h1>{what === 'ticket' ? 'No ticket on file' : 'Page not found'}</h1>
       <p>{what === 'ticket'
         ? 'That record doesn’t exist. It may have been deleted, or the number is wrong.'
         : 'There’s nothing at this address.'}</p>
-      <Link className="btn btn-primary" to="/">Back to records</Link>
+      <Link className="btn btn-primary" to="/records">Back to records</Link>
     </div>
   )
 }
