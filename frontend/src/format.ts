@@ -1,0 +1,33 @@
+// Dates come as YYYY-MM-DD. Build a local date so the day doesn't shift in other time zones.
+function parseDay(value: string): Date | null {
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number)
+  return y && m && d ? new Date(y, m - 1, d) : null
+}
+
+export function formatDate(value: string): string {
+  const day = parseDay(value)
+  return day
+    ? day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : value
+}
+
+// "Today", "Yesterday", "3 days ago", or the date once it's more than a week old.
+export function relativeDay(value: string, now = new Date()): string {
+  const day = parseDay(value)
+  if (!day) return value
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const diff = Math.round((today.getTime() - day.getTime()) / 86_400_000)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Yesterday'
+  if (diff > 1 && diff < 7) return `${diff} days ago`
+  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+// created_at comes from SQLite's CURRENT_TIMESTAMP, which is UTC without a "Z"
+// (e.g. "2026-11-29 00:26:57"). Treat it as UTC so it shows the right local day.
+export function formatTimestamp(value: string): string {
+  const d = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`)
+  return Number.isNaN(d.getTime())
+    ? value
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
