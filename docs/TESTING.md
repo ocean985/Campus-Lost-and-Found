@@ -10,7 +10,7 @@ with the request, the response and the database change, plus invalid input and p
 | Backend unit tests | pytest | Every route, validation rule and error code, on a throwaway database | 28 tests | `cd backend && python -m pytest -v` |
 | API tests | Postman / Newman | Every endpoint over real HTTP, including all 400/404/405 cases | 31 requests, 110 checks | `npx newman run tests/postman/campus-lost-and-found.postman_collection.json` |
 | Frontend unit tests | Vitest | Form validation matches the backend, date display, mock API | 13 tests | `cd frontend && npm test` |
-| End-to-end tests | Playwright | A real browser drives the real app + backend, desktop and phone | 6 tests × 2 screen sizes | `cd frontend && npm run test:e2e` |
+| End-to-end tests | Playwright | A real browser drives the real app + backend, desktop and phone, plus axe-core accessibility scans of every screen | 12 tests × 2 screen sizes | `cd frontend && npm run test:e2e` |
 
 All of these run automatically on every pull request (GitHub Actions, `.github/workflows/tests.yml`).
 
@@ -22,12 +22,12 @@ All of these run automatically on every pull request (GitHub Actions, `.github/w
 | Proposal scenario | Expected | Where it's tested |
 |---|---|---|
 | **Create:** submit a new report through the form | 201, new row, shows in the list without a manual refresh | Postman *1. Create → Create a valid report*; e2e *full CRUD*; pytest `test_create_returns_201_and_report` |
-| **Read:** list, open one, search, filter by lost/found and category | Results match the database, newest first | Postman *2. Read* (10 requests); e2e *home page lists reports…* and *full CRUD*; pytest `test_list_*`, `test_search_filter`, `test_get_one` |
+| **Read:** list, open one, search, filter by lost/found and category | Results match the database, newest first | Postman *2. Read* (10 requests); e2e *records table matches the database…* and *full CRUD*; pytest `test_list_*`, `test_search_filter`, `test_get_one` |
 | **Update:** edit details | 200, change survives a reload | Postman *Edit report* + *Edit was saved*; e2e *full CRUD* reloads the page; pytest `test_update` |
 | **Update:** mark as claimed | 200, `status` becomes `claimed` | Postman *Mark as claimed*; e2e *full CRUD*; pytest `test_claim` |
 | **Delete** | 200 + message, then 404 | Postman *4. Delete*; e2e *full CRUD*; pytest `test_delete` |
 | **Invalid input:** missing fields, bad email, future date | Form shows a clear message; backend still returns 400 if the form is bypassed | e2e *form blocks bad input* + *backend rejects bad data even if the form is bypassed*; Postman *1. Create* (9 bad-input requests); pytest `test_create_*_returns_400` |
-| **Unknown id** | 404 | Postman *Get/Edit/Claim/Delete unknown id*; e2e *unknown pages and reports show the 404 page* |
+| **Unknown id** | 404 | Postman *Get/Edit/Claim/Delete unknown id*; e2e *unknown tickets and pages show the not-found page* |
 | **Persistence:** restart the server, data is still there | Reports still there | pytest `test_data_survives_app_restart`; manual step 8 below |
 | Extra: SQL injection in search | Treated as plain text | Postman *SQL injection in search is just text*; pytest `test_search_input_is_not_sql_injection` |
 
@@ -38,13 +38,13 @@ Open http://localhost:5173 with **DevTools → Network** open (filter: `Fetch/XH
 
 | # | Do this | Point out |
 |---|---|---|
-| 1 | Load the home page | `GET /api/reports` → 200, JSON list, newest first |
-| 2 | Click **Lost**, then pick **Keys**, then type `toyota` | URL and request change: `?type=lost&category=Keys&q=toyota` |
-| 3 | **Post a report** → click *Post report* with the form empty | Messages under each field, **no request sent** (browser validation) |
-| 4 | Fill it in and post | `POST /api/reports` → **201**, redirected to the new report |
+| 1 | Load the Records page | `GET /api/reports` → 200, JSON list, newest first; desk totals at the top |
+| 2 | Click **Lost**, pick **Keys**, then type `toyota` | Request changes to `?q=toyota&type=lost&category=Keys` |
+| 3 | **Log item** → click *Create ticket* with the form empty | Messages under each field, **no request sent** (browser validation) |
+| 4 | Fill it in and create | `POST /api/reports` → **201**, the new ticket opens (e.g. `LF-0006`) |
 | 5 | Show the database (below) | New row is there |
-| 6 | **Edit** → change the name → save; then **Mark as claimed** | `PUT` → 200, `PATCH /claim` → 200, "Claimed" badge |
-| 7 | **Delete** → confirm | `DELETE` → 200, toast "…was deleted"; open the old URL → 404 page |
+| 6 | **Edit** → change the name → save; then **Mark as claimed** | `PUT` → 200, `PATCH /claim` → 200, ticket gets the *Claimed* stamp |
+| 7 | **Delete** → confirm | `DELETE` → 200, *Void* stamp, toast "…was deleted"; open the old URL → "No ticket on file" |
 | 8 | Stop Flask (Ctrl+C), start it again, refresh | Reports are still there (SQLite file) |
 | 9 | Postman: send *Bad email → 400* | Backend rejects it even without the frontend: `{"error": "Validation failed.", "details": {...}}` |
 

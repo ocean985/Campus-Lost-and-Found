@@ -1,11 +1,11 @@
-import { HandHeart, Search } from 'lucide-react'
+import { PackageCheck, PackageSearch } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/errors'
 import { CATEGORIES, type ReportInput } from '../types'
 import { MAX_LENGTHS, todayISO, validateReport, type FieldErrors } from '../validation'
 
 const EMPTY: ReportInput = {
-  type: 'lost',
+  type: 'found',
   item_name: '',
   category: '',
   description: '',
@@ -77,26 +77,26 @@ export default function ReportForm({ initial = EMPTY, submitLabel, onSubmit }: P
   const lost = values.type === 'lost'
 
   return (
-    <form className="report-form" onSubmit={handleSubmit} noValidate>
-      {serverError && <div className="alert alert-error" role="alert">{serverError}</div>}
+    <form className="sheet" onSubmit={handleSubmit} noValidate>
+      {serverError && <div className="alert" role="alert">{serverError}</div>}
 
       <fieldset className="field">
-        <legend className="label">What happened?</legend>
-        <div className="type-picker">
-          <label className="type-option">
-            <input type="radio" name="type" value="lost" checked={lost} onChange={() => set('type', 'lost')} />
-            <span className="type-card type-card-lost">
-              <Search size={22} aria-hidden="true" />
-              <strong>I lost something</strong>
-              <small>Let finders know what to look for</small>
-            </span>
-          </label>
-          <label className="type-option">
+        <legend className="label">Report type</legend>
+        <div className="type-pick">
+          <label className="type-opt">
             <input type="radio" name="type" value="found" checked={!lost} onChange={() => set('type', 'found')} />
             <span className="type-card type-card-found">
-              <HandHeart size={22} aria-hidden="true" />
-              <strong>I found something</strong>
-              <small>Help it get back to its owner</small>
+              <PackageCheck size={20} aria-hidden="true" />
+              <span className="type-name">Found item</span>
+              <span className="type-hint">Handed in to the desk</span>
+            </span>
+          </label>
+          <label className="type-opt">
+            <input type="radio" name="type" value="lost" checked={lost} onChange={() => set('type', 'lost')} />
+            <span className="type-card type-card-lost">
+              <PackageSearch size={20} aria-hidden="true" />
+              <span className="type-name">Lost item</span>
+              <span className="type-hint">Someone is looking for it</span>
             </span>
           </label>
         </div>
@@ -106,14 +106,14 @@ export default function ReportForm({ initial = EMPTY, submitLabel, onSubmit }: P
       <div className="field">
         <label className="label" htmlFor="field-item_name">Item</label>
         <input {...field('item_name')} value={values.item_name} maxLength={MAX_LENGTHS.item_name}
-          placeholder="e.g. Black umbrella" onChange={(e) => set('item_name', e.target.value)} />
+          placeholder="Black umbrella" onChange={(e) => set('item_name', e.target.value)} />
         {error('item_name')}
       </div>
 
       <div className="field-row">
         <div className="field">
           <label className="label" htmlFor="field-category">Category</label>
-          <select {...field('category')} value={values.category} onChange={(e) => set('category', e.target.value)}>
+          <select {...field('category')} className="select" value={values.category} onChange={(e) => set('category', e.target.value)}>
             <option value="">Choose a category</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -128,7 +128,7 @@ export default function ReportForm({ initial = EMPTY, submitLabel, onSubmit }: P
       </div>
 
       <div className="field">
-        <label className="label" htmlFor="field-location">{lost ? 'Where you last had it' : 'Where you found it'}</label>
+        <label className="label" htmlFor="field-location">{lost ? 'Last seen at' : 'Found at'}</label>
         <input {...field('location')} value={values.location} maxLength={MAX_LENGTHS.location}
           placeholder="Building and room, e.g. Violette Hall 1236" onChange={(e) => set('location', e.target.value)} />
         {error('location')}
@@ -137,26 +137,28 @@ export default function ReportForm({ initial = EMPTY, submitLabel, onSubmit }: P
       <div className="field">
         <div className="label-row">
           <label className="label" htmlFor="field-description">Description</label>
-          <span className="counter">{values.description.length}/{MAX_LENGTHS.description}</span>
+          <span className="counter num" aria-hidden="true">{values.description.length}/{MAX_LENGTHS.description}</span>
         </div>
         <textarea {...field('description')} rows={4} value={values.description} maxLength={MAX_LENGTHS.description}
-          placeholder="Color, brand, stickers, anything that helps identify it"
+          placeholder="Colour, brand, stickers, initials: anything that proves whose it is"
           onChange={(e) => set('description', e.target.value)} />
         {error('description')}
       </div>
 
       <div className="field">
-        <label className="label" htmlFor="field-contact_email">Your email</label>
-        <input {...field('contact_email')} type="email" autoComplete="email" inputMode="email"
+        <label className="label" htmlFor="field-contact_email">Contact email</label>
+        <input {...field('contact_email')} type="email" autoComplete="email" inputMode="email" spellCheck={false}
           value={values.contact_email} maxLength={MAX_LENGTHS.contact_email}
-          placeholder="you@truman.edu" onChange={(e) => set('contact_email', e.target.value)} />
-        <p className="hint">Shown on the report so people can contact you.</p>
+          placeholder="name@truman.edu" onChange={(e) => set('contact_email', e.target.value)} />
+        <p className="hint">Who to contact about this item. Printed on the ticket.</p>
         {error('contact_email')}
       </div>
 
-      <button type="submit" className="button button-primary button-lg" disabled={submitting}>
-        {submitting ? 'Saving…' : submitLabel}
-      </button>
+      <div className="sheet-foot">
+        <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+          {submitting ? 'Saving…' : submitLabel}
+        </button>
+      </div>
     </form>
   )
 }

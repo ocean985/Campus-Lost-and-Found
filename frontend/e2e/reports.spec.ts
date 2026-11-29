@@ -9,31 +9,46 @@ test.beforeAll(async ({ request }) => {
 })
 
 async function fillReport(page: Page, name: string) {
-  await page.getByRole('radio', { name: /I found something/ }).check()
-  await page.getByLabel('Item').fill(name)
+  await page.getByRole('radio', { name: /Found item/ }).check()
+  await page.getByLabel('Item', { exact: true }).fill(name)
   await page.getByLabel('Category').selectOption('Bags')
   await page.getByLabel('Date found').fill('2026-11-20')
-  await page.getByLabel('Where you found it').fill('Pickler Memorial Library')
+  await page.getByLabel('Found at').fill('Pickler Memorial Library')
   await page.getByLabel('Description').fill('Navy backpack with a calculus textbook inside.')
-  await page.getByLabel('Your email').fill('e2e@truman.edu')
+  await page.getByLabel('Contact email').fill('e2e@truman.edu')
 }
 
-test('home page lists reports from the database, newest first', async ({ page, request }) => {
+const rows = (page: Page) => page.locator('tbody tr.row')
+
+test('records table matches the database, newest first', async ({ page, request }) => {
   const api = await (await request.get('/api/reports')).json()
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Lost it?')
-  await expect(page.locator('.card')).toHaveCount(api.length)
-  if (api.length) await expect(page.locator('.card-title').first()).toHaveText(api[0].item_name)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Records')
+  await expect(rows(page)).toHaveCount(api.length)
+  if (api.length) await expect(rows(page).first().locator('.item-link')).toHaveText(api[0].item_name)
+  await expect(page.getByRole('group', { name: 'Desk totals' }).getByRole('button').first()).toContainText(String(api.length))
+  // counts double as filters
+  await page.getByRole('button', { name: /Returned/ }).click()
+  await expect(page).toHaveURL(/status=claimed/)
+})
+
+test('sorting by item name orders the rows A to Z', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'column headers are hidden on phones')
+  await page.goto('/')
+  await expect(rows(page).first()).toBeVisible()
+  await page.getByRole('button', { name: /^Item/ }).click()
+  const names = await page.locator('.item-link').allTextContents()
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
 })
 
 test('form blocks bad input and explains each problem', async ({ page }) => {
   await page.goto('/reports/new')
-  await page.getByRole('button', { name: 'Post report' }).click()
+  await page.getByRole('button', { name: 'Create ticket' }).click()
   await expect(page.locator('.field-error')).toHaveCount(6)
-  await expect(page.getByLabel('Item')).toBeFocused()
+  await expect(page.getByLabel('Item', { exact: true })).toBeFocused()
 
-  await page.getByLabel('Your email').fill('not-an-email')
-  await page.getByRole('button', { name: 'Post report' }).click()
+  await page.getByLabel('Contact email').fill('not-an-email')
+  await page.getByRole('button', { name: 'Create ticket' }).click()
   await expect(page.locator('#error-contact_email')).toContainText('doesn’t look right')
 })
 
@@ -47,52 +62,56 @@ test('backend rejects bad data even if the form is bypassed (400)', async ({ req
 })
 
 test('full CRUD: create → search → edit → claim → delete', async ({ page }) => {
+  const title = page.locator('#ticket-title')
+
   // Create
   await page.goto('/reports/new')
   await fillReport(page, ITEM)
-  await page.getByRole('button', { name: 'Post report' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITEM)
-  await expect(page.getByRole('status')).toContainText('Your report is posted')
+  await page.getByRole('button', { name: 'Create ticket' }).click()
+  await expect(title).toHaveText(ITEM)
+  await expect(page.getByRole('status')).toContainText('created')
   const detailUrl = page.url()
 
   // Read: search and filters find it
   await page.goto('/')
   await page.getByLabel('Search reports').fill(ITEM)
-  await expect(page.locator('.card')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Lost', exact: true }).click()
-  await expect(page.locator('.card')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Found', exact: true }).click()
-  await expect(page.locator('.card')).toHaveCount(1)
-  await page.locator('.card-title a').click()
+  await expect(rows(page)).toHaveCount(1)
+  await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Lost' }).click()
+  await expect(rows(page)).toHaveCount(0)
+  await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Found' }).click()
+  await expect(rows(page)).toHaveCount(1)
+  await page.locator('.item-link').click()
+  await expect(title).toHaveText(ITEM)
 
   // Update, and the change survives a reload (it's in the database)
   await page.getByRole('link', { name: 'Edit' }).click()
-  await page.getByLabel('Item').fill(`${ITEM} (edited)`)
+  await page.getByLabel('Item', { exact: true }).fill(`${ITEM} (edited)`)
   await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${ITEM} (edited)`)
+  await expect(title).toHaveText(`${ITEM} (edited)`)
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${ITEM} (edited)`)
+  await expect(title).toHaveText(`${ITEM} (edited)`)
 
-  // Claim
+  // Claim: stamped, and the status sticks after a reload
   await page.getByRole('button', { name: 'Mark as claimed' }).click()
-  await expect(page.getByText('Back with its owner')).toBeVisible()
+  await expect(page.locator('.stamp-claimed')).toBeVisible()
   await page.reload()
-  await expect(page.locator('.pill-claimed')).toBeVisible()
+  await expect(page.locator('.ticket .status-claimed')).toBeVisible()
 
   // Delete
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.locator('.ticket').getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.locator('.stamp-void')).toBeVisible()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('status')).toContainText('was deleted')
   await page.goto(detailUrl)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('lost too')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No ticket on file')
 })
 
-test('unknown pages and reports show the 404 page', async ({ page }) => {
+test('unknown tickets and pages show the not-found page', async ({ page }) => {
   await page.goto('/reports/999999')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('report is lost too')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No ticket on file')
   await page.goto('/nope')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('page is lost too')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
 })
 
 test('no horizontal scrolling on any page', async ({ page }) => {

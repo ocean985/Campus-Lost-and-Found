@@ -28,44 +28,58 @@ Open **http://localhost:5173**. Vite forwards every `/api/...` request to Flask 
 | `npm run dev` | Dev server on port 5173 (uses the real backend) |
 | `npm run dev:mock` | Dev server with fake data, no backend needed |
 | `npm test` | Unit tests (Vitest): validation rules, date formatting, mock API contract |
-| `npm run test:e2e` | Browser tests (Playwright) against the real backend, desktop + phone size |
+| `npm run test:e2e` | Browser tests (Playwright) against the real backend, desktop + phone size, including axe-core accessibility scans |
 | `npm run build` | Type-check and build to `dist/` |
 
 First time running e2e tests: `npx playwright install chromium`.
 The e2e tests create their own report and delete it at the end, so your data is left as it was.
 
-## Pages
+## Screens
 
-| URL | Page | API calls |
+| URL | Screen | API calls |
 |---|---|---|
-| `/` | Search, Lost/Found tabs, category filter, report cards | `GET /api/reports?q=&type=&category=` |
-| `/reports/new` | Post a report | `POST /api/reports` |
-| `/reports/:id` | Report details, email the poster, mark claimed, edit, delete | `GET`, `PATCH /claim`, `DELETE` |
+| `/` | Records: desk totals, search, Lost/Found, category, Open/Claimed, sortable table | `GET /api/reports` (totals) and `GET /api/reports?q=&type=&category=` (table) |
+| `/reports/:id` | Records with the ticket panel open (full screen on phones): details, email, mark claimed, edit, delete | `GET /api/reports/:id`, `PATCH /claim`, `DELETE` |
+| `/reports/new` | Log item form | `POST /api/reports` |
 | `/reports/:id/edit` | Edit form | `GET`, `PUT /api/reports/:id` |
-| anything else | 404 page | |
+| anything else | Not found | |
 
-Filters live in the URL (`/?type=found&category=Keys`), so a search can be bookmarked or shared.
+Filters and sorting live in the URL (`/?type=lost&status=open&sort=date&dir=asc`), so a view can be bookmarked.
+`q`, `type` and `category` are sent to the backend; `status` and sorting are applied in the browser.
+
+## Design
+
+Built as the desk's claim-ticket system: every report is a numbered ticket (`LF-0005` = row id 5).
+Navy header and navy-framed panels with square corners, ticket numbers and dates in carbon purple, red only for delete.
+The desk totals are tabs on top of the table and double as filters.
+Claiming a ticket stamps it *Claimed* and turns it into a lilac carbon copy; deleting stamps it *Void*
+and tears a red hatched edge before the row is removed. The stamps are SVG impressions (`components/Stamp.tsx`).
+One typeface (Archivo, bundled, works offline) at two widths: condensed capitals for labels, normal width for everything else.
+Colors are CSS variables at the top of `src/index.css`.
 
 ## How it handles errors
 
 - **Form validation** runs in the browser first, using the same rules as `validate_report()` in `backend/app.py`
   (required fields, email format, no future dates, length limits).
 - If the backend still returns **400**, the messages in `details` show under the matching fields.
-- **404** from the API shows the "lost too" page.
-- If the backend is down, the list shows "Couldn't load reports" with a **Try again** button.
+- **404** from the API shows the "No ticket on file" page.
+- If the backend is down, the table shows "Can't reach the records" with a **Try again** button.
 
 ## Code map
 
 ```
 src/
-  api/reports.ts        every API call in one place (fetch + error handling)
-  api/errors.ts         ApiError (status + per-field details)
-  api/mock.ts           fake backend for `npm run dev:mock`
-  types.ts              Report type + category list (matches the database columns)
-  validation.ts         form rules, mirrors the backend
-  format.ts             date display helpers
-  components/           ReportForm, ReportCard, CategoryIcon, Badges, Toast
-  pages/                one file per page
-  index.css             all styles; colors are CSS variables at the top (light + dark mode)
-e2e/reports.spec.ts     Playwright end-to-end tests
+  api/reports.ts          every API call in one place (fetch + error handling)
+  api/errors.ts           ApiError (status + per-field details)
+  api/mock.ts             fake backend for `npm run dev:mock`
+  types.ts                Report type + category list (matches the database columns)
+  validation.ts           form rules, mirrors the backend
+  format.ts               dates and ticket numbers
+  pages/Records.tsx       totals, filters, sortable table; opens the ticket panel
+  components/TicketPanel  one ticket: details, claim, edit, delete (with confirm)
+  components/ReportForm   log / edit form
+  components/             Stamp, Chips, CategoryIcon, Toast
+  index.css               all styles; colors are variables at the top
+e2e/reports.spec.ts       Playwright end-to-end tests
+e2e/accessibility.spec.ts axe-core accessibility scans of every screen
 ```
