@@ -42,7 +42,7 @@ Each feature maps to a database operation.
 
 | Feature | What it does | Operation |
 |---|---|---|
-| **Landing page** | Live desk totals, the latest ticket, how it works, recently logged items, a campus map of open items, and a desk log | Read (`GET`) |
+| **Landing page** | Live desk totals, the latest ticket, how it works, recently logged items, a map of open items by building (simplified from Truman's campus map), and a desk log | Read (`GET`) |
 | **Log item** | New ticket (e.g. `LF-0006`) for a lost or found item: what, category, where, when, description, contact email | Create (`POST`) |
 | **Records table** | Every ticket, newest first; desk totals (on file, waiting for owner, still missing, returned) that double as filters | Read (`GET`) |
 | **Search and filter** | Keyword search across item, description and place; Lost/Found; category; Open/Claimed; sortable columns | Read (`GET ?q=&type=&category=`) |
@@ -109,6 +109,13 @@ pip install -r requirements.txt
 cp .env.example .env               # optional: change port, database path, CORS origins
 python seed.py                     # optional: adds 5 sample reports
 python app.py                      # API on http://127.0.0.1:5000
+```
+
+Want a fuller demo? With the backend running, load 22 more realistic reports from around campus
+(added through the API, 4 of them claimed; safe to run twice):
+
+```bash
+python scripts/load_demo_data.py
 ```
 
 ### 2. Frontend (terminal 2)
@@ -226,6 +233,8 @@ Campus-Lost-and-Found/
 │   ├── src/pages/          Landing, Records (table + ticket), Log item, Edit, 404
 │   ├── src/components/     ticket panel, form, stamp, chips, toast
 │   └── e2e/                Playwright browser tests
+├── scripts/
+│   └── load_demo_data.py   loads demo reports through the API
 ├── tests/postman/          Postman collection
 ├── docs/
 │   ├── TESTING.md          test plan, demo script, evidence checklist

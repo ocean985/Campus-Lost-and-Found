@@ -79,7 +79,7 @@ src/
   format.ts               dates and ticket numbers
   pages/Home.tsx          landing page (all figures come live from the API)
   pages/Records.tsx       totals, filters, sortable table; opens the ticket panel
-  components/CampusMap    schematic building map of open items (not to scale)
+  components/CampusMap    map of open items per building, simplified from Truman's campus map
   hooks/motion.ts         count-up numbers and scroll reveal (off with reduced motion)
   components/TicketPanel  one ticket: details, claim, edit, delete (with confirm)
   components/ReportForm   log / edit form

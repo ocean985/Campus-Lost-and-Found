@@ -33,7 +33,7 @@ All of these run automatically on every pull request (GitHub Actions, `.github/w
 
 ## Live demo script (about 4 minutes)
 
-Before presenting: `cd backend && python seed.py && python app.py`, then `cd frontend && npm run dev`.
+Before presenting: `cd backend && python seed.py && python app.py`, then in another terminal `python scripts/load_demo_data.py` (22 more reports so the totals and map look lived-in), then `cd frontend && npm run dev`.
 Open http://localhost:5173 with **DevTools → Network** open (filter: `Fetch/XHR`) so the class sees each request.
 
 | # | Do this | Point out |

@@ -526,17 +526,20 @@ input, select, textarea, .type-pick { scroll-margin-top: 110px; }
 
 .where-grid { display: grid; gap: 28px; align-items: start; }
 @media (min-width: 1060px) { .where-grid { grid-template-columns: minmax(0, 1fr) 380px; } }
-.map { margin: 0; background: var(--paper); border: var(--frame); border-radius: var(--r-lg); padding: 12px; }
+.map { margin: 0; background: #f7f8fa; border: var(--frame); border-radius: var(--r-lg); padding: 12px; }
 .map svg { width: 100%; height: auto; display: block; }
-.map-path { stroke: var(--ground); stroke-width: 14; fill: none; }
-.map-bldg rect { fill: var(--paper-2); stroke: var(--line-2); stroke-width: 1.5; }
-.map-bldg.has-items rect { fill: #e9ecf4; stroke: var(--navy); stroke-width: 2; }
-.map-label { font-family: var(--font); font-size: 11px; font-weight: 750; font-stretch: 75%; letter-spacing: 0.05em; text-transform: uppercase; fill: var(--ink-2); }
-.map-bldg.has-items .map-label { fill: var(--navy); }
-.pin-found { fill: var(--green); }
-.pin-lost { fill: var(--amber); }
-.pin-num { font-family: var(--font); font-size: 12px; font-weight: 800; fill: #fff; text-anchor: middle; }
-.reveal.is-in .map-bldg.has-items circle { animation: pin-pop 420ms var(--ease-out) both; animation-delay: 250ms; transform-box: fill-box; transform-origin: center; }
+.map-streets path { stroke: #dfe3eb; stroke-width: 26; fill: none; stroke-linecap: square; }
+.map-street-names text { font-family: var(--font); font-size: 15px; font-weight: 750; font-stretch: 75%; letter-spacing: 0.12em; fill: var(--ink-3); }
+.map-bldg rect { fill: #e9ecf4; stroke: #aeb5c6; stroke-width: 2; }
+.map-bldg.has-items rect { fill: var(--carbon-tint); stroke: var(--navy); stroke-width: 3; }
+.map-label { font-family: var(--font); font-size: 19px; font-weight: 750; font-stretch: 75%; letter-spacing: 0.03em; text-anchor: middle; fill: var(--ink-2); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.map-bldg.has-items .map-label { fill: var(--navy); font-weight: 850; }
+.pin-found { fill: var(--green); stroke: #fff; stroke-width: 3; }
+.pin-lost { fill: var(--amber); stroke: #fff; stroke-width: 3; }
+.pin-num { font-family: var(--font); font-size: 19px; font-weight: 850; fill: #fff; text-anchor: middle; }
+.map-compass path { fill: var(--navy); }
+.map-compass text { font-family: var(--font); font-size: 22px; font-weight: 850; text-anchor: middle; fill: var(--navy); }
+.reveal.is-in .map-pins circle { animation: pin-pop 420ms var(--ease-out) both; animation-delay: 250ms; transform-box: fill-box; transform-origin: center; }
 @keyframes pin-pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .map figcaption { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 12px 6px 2px; font-size: 0.875rem; color: var(--ink-2); }
 .legend { display: inline-flex; align-items: center; gap: 6px; }
