@@ -49,7 +49,7 @@ class ApiTests(unittest.TestCase):
         body = res.get_json()
         self.assertEqual(body["id"], 1)
         self.assertEqual(body["status"], "open")
-        self.assertEqual(body["item_name"], "Black Wallet")
+        self.assertEqual(body["item_name"], "Black Umbrella")
 
     #leaving out a required field (400 code that names the field)
     def test_create_missing_field_returns_400(self):
