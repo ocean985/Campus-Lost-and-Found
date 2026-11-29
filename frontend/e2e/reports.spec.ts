@@ -37,8 +37,14 @@ test('sorting by item name orders the rows A to Z', async ({ page, isMobile }) =
   await page.goto('/')
   await expect(rows(page).first()).toBeVisible()
   await page.getByRole('button', { name: /^Item/ }).click()
-  const names = await page.locator('.item-link').allTextContents()
-  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+  // wait for the re-sort to land before reading the rows
+  await expect(page.locator('th.col-item')).toHaveAttribute('aria-sort', 'ascending')
+  await expect
+    .poll(async () => {
+      const names = await page.locator('.item-link').allTextContents()
+      return names.join('|') === [...names].sort((a, b) => a.localeCompare(b)).join('|')
+    })
+    .toBe(true)
 })
 
 test('form blocks bad input and explains each problem', async ({ page }) => {

@@ -13,6 +13,7 @@
   --ink-3: #5a6178;
   --line: #dde0e8;
   --line-2: #c5cad6;
+  --field-border: #80879c; /* 3.6:1 on white: WCAG 1.4.11 control outline */
 
   --navy: #0d1b3d;
   --navy-2: #1b2b55;
@@ -124,7 +125,7 @@ h1, .h1-like {
 input, select, textarea {
   font: inherit; font-size: 1rem; /* 16px: no iOS zoom */
   color: var(--ink); background: var(--paper); width: 100%;
-  border: 1.5px solid #aeb5c6; border-radius: var(--r);
+  border: 1.5px solid var(--field-border); border-radius: var(--r);
   min-height: 44px; padding: 10px 12px;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
@@ -174,7 +175,7 @@ input[type='date'] { font-variant-numeric: tabular-nums; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search .icon-btn { position: absolute; right: 6px; }
 .toolbar .select { flex: 0 1 210px; width: auto; }
-.seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--paper); border: 1.5px solid #aeb5c6; border-radius: var(--r); }
+.seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--paper); border: 1.5px solid var(--field-border); border-radius: var(--r); }
 .seg button { border: 0; background: transparent; font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--ink-2); min-height: 36px; padding: 0 14px; border-radius: 1px; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 .seg button:hover { color: var(--ink); background: var(--paper-2); }
 .seg button[aria-pressed='true'] { background: var(--navy); color: #fff; }
@@ -329,7 +330,7 @@ td.col-where { color: var(--ink-2); min-width: 160px; overflow-wrap: anywhere; }
 @media (max-width: 400px) { .type-pick { grid-template-columns: 1fr; } }
 .type-opt { position: relative; cursor: pointer; }
 .type-opt input { position: absolute; inset: 0; opacity: 0; min-height: 0; margin: 0; cursor: pointer; }
-.type-card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 14px 16px; border: 2px solid var(--line-2); border-radius: var(--r); color: var(--ink-3); transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+.type-card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 14px 16px; border: 2px solid var(--field-border); border-radius: var(--r); color: var(--ink-3); transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
 .type-card svg { grid-row: span 2; }
 .type-name { font-weight: 700; color: var(--ink); }
 .type-hint { font-size: 0.875rem; color: var(--ink-2); }
