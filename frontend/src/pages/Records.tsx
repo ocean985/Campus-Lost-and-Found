@@ -1,10 +1,12 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, Search, SearchX, TriangleAlert, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, Search, TriangleAlert, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/reports'
 import CategoryIcon from '../components/CategoryIcon'
 import { StatusChip, TypeChip } from '../components/Chips'
 import TicketPanel from '../components/TicketPanel'
+import EmptyArt from '../components/EmptyArt'
+import { useCountUp } from '../hooks/motion'
 import { formatDate, ticketNo } from '../format'
 import { CATEGORIES, type Report } from '../types'
 import NotFound from './NotFound'
@@ -36,6 +38,15 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: 'status', label: 'Status', className: 'col-status' },
 ]
 
+function ViewTab({ label, count, pressed, onClick }: { label: string; count: number | null; pressed: boolean; onClick: () => void }) {
+  const shown = useCountUp(count, 600)
+  return (
+    <button type="button" className="view-tab" aria-pressed={pressed} onClick={onClick}>
+      <span>{label}</span> <span className="view-count">{shown ?? '–'}</span>
+    </button>
+  )
+}
+
 export default function Records() {
   const params = useParams()
   const selectedId = params.id !== undefined ? Number(params.id) : null
@@ -51,7 +62,7 @@ export default function Records() {
   const sort = (search.get('sort') as SortKey) || 'id'
   const dir = (search.get('dir') as SortDir) || 'desc'
   const qs = search.toString()
-  const listPath = `/${qs ? `?${qs}` : ''}`
+  const listPath = `/records${qs ? `?${qs}` : ''}`
 
   const [query, setQuery] = useState(q)
   const [rows, setRows] = useState<Report[] | null>(null)
@@ -66,11 +77,28 @@ export default function Records() {
     setMissing(false)
   }, [selectedId])
 
-  // Wait for typing to pause before searching.
+  // Wait for typing to pause before searching. Uses the latest setter so a sort or
+  // filter clicked during the pause isn't overwritten, and skips when nothing changed.
+  const setSearchRef = useRef(setSearch)
+  setSearchRef.current = setSearch
+  const qRef = useRef(q)
+  qRef.current = q
   useEffect(() => {
-    const t = setTimeout(() => setParam('q', query.trim()), 300)
+    const t = setTimeout(() => {
+      const value = query.trim()
+      if (value === qRef.current) return
+      setSearchRef.current(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (value) next.set('q', value)
+          else next.delete('q')
+          return next
+        },
+        { replace: true },
+      )
+    }, 300)
     return () => clearTimeout(t)
-  }, [query]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query])
 
   // Filtered list (what the table shows) and the whole table (desk totals).
   useEffect(() => {
@@ -171,6 +199,7 @@ export default function Records() {
   return (
     <div className={`desk${selectedId !== null ? ' has-ticket' : ''}`}>
       <section className="records" aria-labelledby="records-title">
+        <div className="desk-band">
         <header className="records-head">
           {/* the open ticket owns the page's h1 */}
           {selectedId === null ? <h1 id="records-title">Records</h1> : <h2 id="records-title" className="h1-like">Records</h2>}
@@ -205,14 +234,12 @@ export default function Records() {
 
         <div className="views" role="group" aria-label="Desk totals">
           {VIEWS.map((v) => {
-            const n = totals ? totals[v.key] : null
             return (
-              <button key={v.key} type="button" className="view-tab" aria-pressed={activeView === v.key}
-                onClick={() => applyView(v)}>
-                <span>{v.label}</span> <span className="view-count">{n ?? '–'}</span>
-              </button>
+              <ViewTab key={v.key} label={v.label} count={totals ? totals[v.key] : null}
+                pressed={activeView === v.key} onClick={() => applyView(v)} />
             )
           })}
+        </div>
         </div>
 
         <div className="table-wrap" aria-live="polite" aria-busy={rows === null}>
@@ -225,7 +252,7 @@ export default function Records() {
             </div>
           ) : shown && shown.length === 0 ? (
             <div className="empty">
-              <SearchX size={28} aria-hidden="true" />
+              <EmptyArt kind={filtered ? 'missing' : 'empty'} />
               {filtered ? (
                 <>
                   <p className="empty-title">No tickets match</p>
@@ -264,8 +291,8 @@ export default function Records() {
                   ? Array.from({ length: 6 }, (_, i) => (
                       <tr key={i} className="row-skel"><td colSpan={6}><div className="skel skel-line" /></td></tr>
                     ))
-                  : shown.map((r) => (
-                      <tr key={r.id} className={`row${r.id === selectedId ? ' is-selected' : ''}${r.status === 'claimed' ? ' is-claimed' : ''}`}
+                  : shown.map((r, i) => (
+                      <tr key={r.id} style={{ '--i': Math.min(i, 10) } as CSSProperties} className={`row${r.id === selectedId ? ' is-selected' : ''}${r.status === 'claimed' ? ' is-claimed' : ''}`}
                         onClick={(e) => {
                           if ((e.target as HTMLElement).closest('a')) return
                           navigate(`/reports/${r.id}${qs ? `?${qs}` : ''}`)

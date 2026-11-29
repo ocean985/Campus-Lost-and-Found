@@ -20,9 +20,29 @@ async function fillReport(page: Page, name: string) {
 
 const rows = (page: Page) => page.locator('tbody tr.row')
 
+test('landing page shows live totals from the database', async ({ page, request }) => {
+  const api: { status: string; type: string }[] = await (await request.get('/api/reports')).json()
+  const open = api.filter((r) => r.status === 'open')
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Lost it?')
+  const counts = page.getByLabel('Live desk totals').locator('dd')
+  await expect(counts.nth(0)).toHaveText(String(api.length))
+  await expect(counts.nth(1)).toHaveText(String(open.filter((r) => r.type === 'found').length))
+  await expect(counts.nth(2)).toHaveText(String(open.filter((r) => r.type === 'lost').length))
+  await expect(counts.nth(3)).toHaveText(String(api.length - open.length))
+})
+
+test('landing search opens the records with the query', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Search the records').fill('umbrella')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).toHaveURL(/\/records\?q=umbrella/)
+  await expect(page.getByLabel('Search reports')).toHaveValue('umbrella')
+})
+
 test('records table matches the database, newest first', async ({ page, request }) => {
   const api = await (await request.get('/api/reports')).json()
-  await page.goto('/')
+  await page.goto('/records')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Records')
   await expect(rows(page)).toHaveCount(api.length)
   if (api.length) await expect(rows(page).first().locator('.item-link')).toHaveText(api[0].item_name)
@@ -34,7 +54,7 @@ test('records table matches the database, newest first', async ({ page, request 
 
 test('sorting by item name orders the rows A to Z', async ({ page, isMobile }) => {
   test.skip(isMobile, 'column headers are hidden on phones')
-  await page.goto('/')
+  await page.goto('/records')
   await expect(rows(page).first()).toBeVisible()
   await page.getByRole('button', { name: /^Item/ }).click()
   // wait for the re-sort to land before reading the rows
@@ -79,7 +99,7 @@ test('full CRUD: create → search → edit → claim → delete', async ({ page
   const detailUrl = page.url()
 
   // Read: search and filters find it
-  await page.goto('/')
+  await page.goto('/records')
   await page.getByLabel('Search reports').fill(ITEM)
   await expect(rows(page)).toHaveCount(1)
   await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Lost' }).click()
@@ -107,7 +127,7 @@ test('full CRUD: create → search → edit → claim → delete', async ({ page
   await page.locator('.ticket').getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.locator('.stamp-void')).toBeVisible()
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/records')
   await expect(page.getByRole('status')).toContainText('was deleted')
   await page.goto(detailUrl)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('No ticket on file')
@@ -121,7 +141,7 @@ test('unknown tickets and pages show the not-found page', async ({ page }) => {
 })
 
 test('no horizontal scrolling on any page', async ({ page }) => {
-  for (const path of ['/', '/reports/new', '/reports/1']) {
+  for (const path of ['/', '/records', '/reports/new', '/reports/1']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

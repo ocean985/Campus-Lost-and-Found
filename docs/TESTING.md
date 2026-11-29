@@ -10,7 +10,7 @@ with the request, the response and the database change, plus invalid input and p
 | Backend unit tests | pytest | Every route, validation rule and error code, on a throwaway database | 28 tests | `cd backend && python -m pytest -v` |
 | API tests | Postman / Newman | Every endpoint over real HTTP, including all 400/404/405 cases | 31 requests, 110 checks | `npx newman run tests/postman/campus-lost-and-found.postman_collection.json` |
 | Frontend unit tests | Vitest | Form validation matches the backend, date display, mock API | 13 tests | `cd frontend && npm test` |
-| End-to-end tests | Playwright | A real browser drives the real app + backend, desktop and phone, plus axe-core accessibility scans of every screen | 12 tests × 2 screen sizes | `cd frontend && npm run test:e2e` |
+| End-to-end tests | Playwright | A real browser drives the real app + backend, desktop and phone, plus axe-core accessibility scans of every screen | 15 tests × 2 screen sizes | `cd frontend && npm run test:e2e` |
 
 All of these run automatically on every pull request (GitHub Actions, `.github/workflows/tests.yml`).
 
@@ -38,7 +38,7 @@ Open http://localhost:5173 with **DevTools → Network** open (filter: `Fetch/XH
 
 | # | Do this | Point out |
 |---|---|---|
-| 1 | Load the Records page | `GET /api/reports` → 200, JSON list, newest first; desk totals at the top |
+| 1 | Open the landing page, then **Open the records** | `GET /api/reports` → 200, JSON list, newest first; live totals on the landing page match the desk totals |
 | 2 | Click **Lost**, pick **Keys**, then type `toyota` | Request changes to `?q=toyota&type=lost&category=Keys` |
 | 3 | **Log item** → click *Create ticket* with the form empty | Messages under each field, **no request sent** (browser validation) |
 | 4 | Fill it in and create | `POST /api/reports` → **201**, the new ticket opens (e.g. `LF-0006`) |

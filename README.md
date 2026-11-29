@@ -12,7 +12,7 @@ CS 315 Internet Programming · Fall 2026 · Truman State University
 [![Backend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml)
 [![Frontend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml)
 
-![Records screen with a ticket open](docs/screenshots/ticket.jpg)
+![Landing page with live desk totals](docs/screenshots/landing.jpg)
 
 </div>
 
@@ -42,6 +42,7 @@ Each feature maps to a database operation.
 
 | Feature | What it does | Operation |
 |---|---|---|
+| **Landing page** | Live desk totals, the latest ticket, how it works, recently logged items, a map of open items by building (simplified from Truman's campus map), and a desk log | Read (`GET`) |
 | **Log item** | New ticket (e.g. `LF-0006`) for a lost or found item: what, category, where, when, description, contact email | Create (`POST`) |
 | **Records table** | Every ticket, newest first; desk totals (on file, waiting for owner, still missing, returned) that double as filters | Read (`GET`) |
 | **Search and filter** | Keyword search across item, description and place; Lost/Found; category; Open/Claimed; sortable columns | Read (`GET ?q=&type=&category=`) |
@@ -58,13 +59,17 @@ Works on phones and desktops, with keyboard and screen readers (checked automati
 | Records | Claimed ticket |
 |---|---|
 | ![Records table with desk totals](docs/screenshots/records.jpg) | ![Ticket stamped claimed](docs/screenshots/ticket-claimed.jpg) |
+| **How it works (landing)** | **Where things turn up (landing)** |
+| ![Four steps mapped to CRUD](docs/screenshots/landing-steps.jpg) | ![Campus map and desk log](docs/screenshots/landing-map.jpg) |
 | **Filtered: open lost items** | **Form validation** |
 | ![Records filtered to open lost items](docs/screenshots/filtered.jpg) | ![Log item form showing validation messages](docs/screenshots/form-validation.jpg) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile.jpg" width="260" alt="Records on a phone">
+  <img src="docs/screenshots/mobile-landing.jpg" width="240" alt="Landing page on a phone">
   &nbsp;
-  <img src="docs/screenshots/mobile-ticket.jpg" width="260" alt="Claimed ticket on a phone">
+  <img src="docs/screenshots/mobile.jpg" width="240" alt="Records on a phone">
+  &nbsp;
+  <img src="docs/screenshots/mobile-ticket.jpg" width="240" alt="Claimed ticket on a phone">
 </p>
 
 ## How it works
@@ -218,7 +223,7 @@ Campus-Lost-and-Found/
 │   └── .env.example        settings (port, database path, CORS)
 ├── frontend/
 │   ├── src/api/            every API call in one place
-│   ├── src/pages/          Records (table + ticket), Log item, Edit, 404
+│   ├── src/pages/          Landing, Records (table + ticket), Log item, Edit, 404
 │   ├── src/components/     ticket panel, form, stamp, chips, toast
 │   └── e2e/                Playwright browser tests
 ├── tests/postman/          Postman collection

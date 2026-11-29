@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test'
 // Scans each screen with axe-core for WCAG 2.1 A/AA problems
 // (contrast, labels, landmarks, ARIA misuse, keyboard traps, ...).
 const pages = [
-  { name: 'records', path: '/', ready: 'tbody tr.row' },
+  { name: 'landing', path: '/', ready: '.mini' },
+  { name: 'records', path: '/records', ready: 'tbody tr.row' },
   { name: 'ticket', path: '/reports/1', ready: '#ticket-title' },
   { name: 'log item form', path: '/reports/new', ready: 'form' },
   { name: 'not found', path: '/reports/999999', ready: 'h1' },

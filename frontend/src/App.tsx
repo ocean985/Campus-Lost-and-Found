@@ -1,12 +1,14 @@
 import { Plus, Tag } from 'lucide-react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Toast from './components/Toast'
 import EditReport from './pages/EditReport'
+import Home from './pages/Home'
 import NewReport from './pages/NewReport'
 import NotFound from './pages/NotFound'
 import Records from './pages/Records'
 
 export default function App() {
+  const { pathname } = useLocation()
   return (
     <div className="app">
       <a className="skip-link" href="#main">Skip to content</a>
@@ -17,7 +19,7 @@ export default function App() {
             <span className="brand-name">Campus Lost &amp; Found</span>
           </Link>
           <nav className="shell-nav" aria-label="Main">
-            <NavLink to="/" end className="shell-link">Records</NavLink>
+            <NavLink to="/records" className="shell-link">Records</NavLink>
             <Link to="/reports/new" className="btn btn-shell" aria-label="Log item">
               <Plus size={18} strokeWidth={2.25} aria-hidden="true" />
               <span className="btn-shell-label">Log item</span>
@@ -26,9 +28,10 @@ export default function App() {
         </div>
       </header>
 
-      <main id="main" className="main">
+      <main id="main" className={pathname === '/' ? 'main main-home' : 'main'}>
         <Routes>
-          <Route path="/" element={<Records />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/records" element={<Records />} />
           <Route path="/reports/new" element={<NewReport />} />
           <Route path="/reports/:id" element={<Records />} />
           <Route path="/reports/:id/edit" element={<EditReport />} />
