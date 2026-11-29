@@ -1,18 +1,18 @@
 <div align="center">
 
-# 🔎 Campus Lost & Found
+# Campus Lost & Found
 
-**Lost it? Found it? Post it here.**
+**The campus lost & found desk's records system.**
 
-A web app where students post lost and found items, search what's been reported around campus,
-and mark items as claimed once they're back with their owner.
+Log lost and found items as numbered tickets, look them up, update them,
+mark them claimed when the owner picks them up, and remove old ones. Every ticket is a row in a database.
 
 CS 315 Internet Programming · Fall 2026 · Truman State University
 
 [![Backend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml)
 [![Frontend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml)
 
-![Campus Lost & Found home page](docs/screenshots/home.jpg)
+![Records screen with a ticket open](docs/screenshots/ticket.jpg)
 
 </div>
 
@@ -33,30 +33,39 @@ CS 315 Internet Programming · Fall 2026 · Truman State University
 
 Lost items on campus end up scattered across front desks, group chats and flyers. Someone who
 loses a calculator in Ophelia Parrish has no single place to check, and someone who finds one has
-no easy way to reach the owner. **Campus Lost & Found** puts every report in one searchable list,
-with a way to contact the poster and mark the item as claimed.
+no easy way to reach the owner. **Campus Lost & Found** keeps every report in one searchable database
+that the desk can update as items come in and go back to their owners.
 
 ## Features
 
-| | |
-|---|---|
-| 📝 **Post a report** | Lost or found, with item, category, where, when, a description and a contact email |
-| 🔍 **Search and filter** | Keyword search across item, description and location; Lost/Found tabs; category filter |
-| 📄 **Report page** | Full details and a one-click email to the poster |
-| ✅ **Mark as claimed** | Claimed items stay visible but are greyed out with a *Claimed* badge |
-| ✏️ **Edit and delete** | Fix a report or remove it (with a confirm step) |
-| 🛡️ **Validation on both sides** | The form explains mistakes field by field; the API rejects bad data with `400` even without the form |
-| 📱 **Works everywhere** | Phone and desktop layouts, dark mode, keyboard and screen-reader friendly |
+Each feature maps to a database operation.
+
+| Feature | What it does | Operation |
+|---|---|---|
+| **Log item** | New ticket (e.g. `LF-0006`) for a lost or found item: what, category, where, when, description, contact email | Create (`POST`) |
+| **Records table** | Every ticket, newest first; desk totals (on file, waiting for owner, still missing, returned) that double as filters | Read (`GET`) |
+| **Search and filter** | Keyword search across item, description and place; Lost/Found; category; Open/Claimed; sortable columns | Read (`GET ?q=&type=&category=`) |
+| **Ticket panel** | Full record beside the table, with a one-click email to the contact | Read (`GET /<id>`) |
+| **Edit** | Change any field of a ticket | Update (`PUT`) |
+| **Mark as claimed** | Stamps the ticket *Claimed* and moves it to Returned | Update (`PATCH /claim`) |
+| **Delete** | Asks to confirm, stamps the ticket *Void*, removes the row | Delete (`DELETE`) |
+| **Validation on both sides** | The form explains each mistake; the API still rejects bad data with `400` | |
+
+Works on phones and desktops, with keyboard and screen readers (checked automatically with axe-core).
 
 ## Screenshots
 
-| Browse and filter | Report page |
+| Records | Claimed ticket |
 |---|---|
-| ![Filtered to lost items](docs/screenshots/filter-lost.jpg) | ![Report detail page](docs/screenshots/detail.jpg) |
-| **Form validation** | **Dark mode** |
-| ![Form showing validation messages](docs/screenshots/form-validation.jpg) | ![Home page in dark mode](docs/screenshots/home-dark.jpg) |
+| ![Records table with desk totals](docs/screenshots/records.jpg) | ![Ticket stamped claimed](docs/screenshots/ticket-claimed.jpg) |
+| **Filtered: open lost items** | **Form validation** |
+| ![Records filtered to open lost items](docs/screenshots/filtered.jpg) | ![Log item form showing validation messages](docs/screenshots/form-validation.jpg) |
 
-<p align="center"><img src="docs/screenshots/mobile.jpg" width="280" alt="Home page on a phone"></p>
+<p align="center">
+  <img src="docs/screenshots/mobile.jpg" width="260" alt="Records on a phone">
+  &nbsp;
+  <img src="docs/screenshots/mobile-ticket.jpg" width="260" alt="Claimed ticket on a phone">
+</p>
 
 ## How it works
 
@@ -68,7 +77,7 @@ flowchart LR
     B -- "JSON + status code<br/>200 / 201 / 400 / 404" --> A
 ```
 
-1. The user does something in the React app, for example submits the *Post a report* form.
+1. The user does something in the React app, for example submits the *Log item* form.
 2. The form is checked in the browser first, then sent as JSON to the Flask API (`POST /api/reports`).
 3. Flask validates it again, saves it to SQLite and returns the saved report with `201 Created`.
 4. React shows the new report. Errors come back as `400` with a message per field, or `404` for missing reports.
@@ -193,7 +202,7 @@ curl -X POST http://127.0.0.1:5000/api/reports \
 | Backend unit tests (28) | pytest | `cd backend && python -m pytest -v` |
 | API tests, every endpoint and error (31 requests) | Postman / Newman | `npx newman run tests/postman/campus-lost-and-found.postman_collection.json` |
 | Frontend unit tests | Vitest | `cd frontend && npm test` |
-| Browser tests against the real backend, desktop + phone | Playwright | `cd frontend && npm run test:e2e` |
+| Browser tests against the real backend, desktop + phone, plus accessibility scans (axe-core) | Playwright | `cd frontend && npm run test:e2e` |
 
 All of them run on every pull request through GitHub Actions. **[docs/TESTING.md](docs/TESTING.md)** maps each
 scenario in our proposal to its tests and includes the live demo script.
@@ -209,8 +218,8 @@ Campus-Lost-and-Found/
 │   └── .env.example        settings (port, database path, CORS)
 ├── frontend/
 │   ├── src/api/            every API call in one place
-│   ├── src/pages/          Browse, Report, Post, Edit, 404
-│   ├── src/components/     form, cards, icons, toast
+│   ├── src/pages/          Records (table + ticket), Log item, Edit, 404
+│   ├── src/components/     ticket panel, form, stamp, chips, toast
 │   └── e2e/                Playwright browser tests
 ├── tests/postman/          Postman collection
 ├── docs/

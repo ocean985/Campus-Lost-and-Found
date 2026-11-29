@@ -31,3 +31,8 @@ export function formatTimestamp(value: string): string {
     ? value
     : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
+
+// Every report is shown as a claim ticket number, e.g. id 5 -> "LF-0005".
+export function ticketNo(id: number): string {
+  return `LF-${String(id).padStart(4, '0')}`
+}
