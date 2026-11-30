@@ -9,6 +9,8 @@ mark them claimed when the owner picks them up, and remove old ones. Every ticke
 
 CS 315 Internet Programming · Fall 2026 · Truman State University
 
+### [**▶ Live demo: campus-lost-found-cs315.vercel.app**](https://campus-lost-found-cs315.vercel.app)
+
 [![Backend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/tests.yml)
 [![Frontend tests](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml/badge.svg)](https://github.com/ocean985/Campus-Lost-and-Found/actions/workflows/frontend.yml)
 
@@ -22,6 +24,7 @@ CS 315 Internet Programming · Fall 2026 · Truman State University
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [How it works](#how-it-works)
+- [Live demo](#live-demo)
 - [Getting started](#getting-started)
 - [API](#api)
 - [Testing](#testing)
@@ -94,6 +97,34 @@ flowchart LR
 | Database | SQLite (one `reports` table) |
 | Testing | pytest, Postman/Newman, Vitest, Playwright, GitHub Actions |
 | Tools | VS Code, Postman, browser DevTools, GitHub |
+
+## Live demo
+
+**https://campus-lost-found-cs315.vercel.app**
+
+| Part | Where it runs |
+|---|---|
+| Frontend (React build) | Vercel. `frontend/vercel.json` sends every `/api/*` request on to the backend, so the browser only ever talks to one address |
+| Backend (Flask + gunicorn) | Fly.io: https://campus-lost-found-cs315.fly.dev/api/reports. The SQLite file is on a persistent volume, so reports survive restarts and redeploys. The machine sleeps when idle, so the first request after a while takes a few seconds |
+
+It's loaded with the sample and demo reports. There are no accounts (by design for this project), so anyone with the link can add, edit, claim or delete reports.
+
+<details>
+<summary><b>How to redeploy</b></summary>
+
+```bash
+# backend (needs the Fly CLI and access to the app)
+cd backend && fly deploy
+
+# frontend (needs the Vercel CLI and access to the project)
+cd frontend && npx vercel@latest deploy --prod
+
+# reload demo data into the live database
+python scripts/load_demo_data.py --base-url https://campus-lost-found-cs315.fly.dev
+```
+
+Deploy files: `backend/Dockerfile`, `backend/fly.toml`, `backend/.dockerignore`, `frontend/vercel.json`.
+</details>
 
 ## Getting started
 
