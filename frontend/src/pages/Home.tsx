@@ -1,7 +1,8 @@
 import { ArrowRight, CircleCheck, MapPin, PackagePlus, Plus, Search, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/reports'
+import { openByBuilding } from '../campus'
 import CampusMap from '../components/CampusMap'
 import CategoryIcon from '../components/CategoryIcon'
 import { StatusChip, TypeChip } from '../components/Chips'
@@ -10,10 +11,12 @@ import { formatDate, relativeDay, ticketNo } from '../format'
 import { useCountUp, useReveal } from '../hooks/motion'
 import type { Report } from '../types'
 
+const Campus3D = lazy(() => import('../components/Campus3D'))
+
 function Count({ value, label, tone }: { value: number | null; label: string; tone?: string }) {
   const shown = useCountUp(value)
   return (
-    <div className={`hero-count${tone ? ` tone-${tone}` : ''}`}>
+    <div className={`hero-total${tone ? ` tone-${tone}` : ''}`}>
       <dd>{shown ?? '–'}</dd>
       <dt>{label}</dt>
     </div>
@@ -57,6 +60,7 @@ export default function Home() {
     }
   }, [reports])
 
+  const hotspots = useMemo(() => openByBuilding(reports ?? []).list, [reports])
   const latest = reports?.[0] ?? null
   const recent = reports?.slice(0, 4) ?? []
 
@@ -68,53 +72,67 @@ export default function Home() {
   return (
     <div className="home">
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-inner">
-          <div className="hero-copy">
-            <h1 id="hero-title">
-              <span className="hero-line">Lost it?</span>
-              <span className="hero-line hero-line-2">Found it?</span>
-            </h1>
-            <p className="hero-sub">
-              Every item handed in on campus gets a numbered ticket in one database. Search it, claim it, done.
-            </p>
-            <form className="hero-search" role="search" onSubmit={submit}>
-              <Search size={20} aria-hidden="true" />
-              <label htmlFor="hero-q" className="sr-only">Search the records</label>
-              <input id="hero-q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-                placeholder="Search for your umbrella, keys, hoodie…" autoComplete="off" />
-              <button type="submit" className="btn btn-hero">Search</button>
-            </form>
-            <div className="hero-actions">
-              <Link to="/reports/new" className="btn btn-hero-solid"><Plus size={18} aria-hidden="true" /> Log an item</Link>
-              <Link to="/records" className="btn btn-hero-ghost">Open the records <ArrowRight size={18} aria-hidden="true" /></Link>
-            </div>
-          </div>
-
-          {latest && (
-            <Link to={`/reports/${latest.id}`} className="hero-ticket">
-              <div className="mini-stub">
-                <span className="mini-no">{ticketNo(latest.id)}</span>
-                <TypeChip type={latest.type} />
-              </div>
-              <div className="mini-body">
-                {latest.status === 'claimed' && <Stamp kind="claimed" animate />}
-                <span className="mini-cat"><CategoryIcon category={latest.category} size={18} /> {latest.category}</span>
-                <span className="mini-name">{latest.item_name}</span>
-                <span className="mini-meta"><MapPin size={14} aria-hidden="true" /> {latest.location}</span>
-                <span className="mini-meta">{latest.type === 'lost' ? 'Lost' : 'Found'} {formatDate(latest.date)}</span>
-              </div>
-              <span className="hero-ticket-cap">Latest ticket</span>
-            </Link>
+        <div className="hero-far" aria-hidden="true">
+          {reports && (
+            <Suspense fallback={null}>
+              <Campus3D counts={hotspots} mode="hero" shift={[0.2, 0.16]} />
+            </Suspense>
           )}
         </div>
 
-        <dl className="hero-counts" aria-label="Live desk totals" aria-live="polite">
-          <Count value={totals?.total ?? null} label="On file" />
-          <Count value={totals?.found ?? null} label="Waiting for owner" tone="found" />
-          <Count value={totals?.lost ?? null} label="Still missing" tone="lost" />
-          <Count value={totals?.claimed ?? null} label="Returned" tone="claimed" />
-        </dl>
-        {error && <p className="hero-error" role="alert">Live totals unavailable: {error}</p>}
+        <div className="hero-inner">
+          <h1 id="hero-title" className="hero-title">
+            <span className="hero-line">Lost it?</span>
+            <span className="hero-line hero-line-2">Found it?</span>
+          </h1>
+
+          <div className="hero-row">
+            <div className="hero-copy">
+              <p className="hero-sub">
+                Every item handed in on campus gets a numbered ticket in one database. Search it, claim it, done.
+              </p>
+              <form className="hero-search" role="search" onSubmit={submit}>
+                <Search size={20} aria-hidden="true" />
+                <label htmlFor="hero-q" className="sr-only">Search the records</label>
+                <input id="hero-q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search for your umbrella, keys, hoodie…" autoComplete="off" />
+                <button type="submit" className="btn btn-hero">Search</button>
+              </form>
+              <div className="hero-actions">
+                <Link to="/reports/new" className="btn btn-hero-solid"><Plus size={18} aria-hidden="true" /> Log an item</Link>
+                <Link to="/records" className="btn btn-hero-ghost">Open the records <ArrowRight size={18} aria-hidden="true" /></Link>
+              </div>
+              <dl className="hero-totals" aria-label="Live desk totals" aria-live="polite">
+                <Count value={totals?.total ?? null} label="on file" />
+                <Count value={totals?.found ?? null} label="waiting for owner" tone="found" />
+                <Count value={totals?.lost ?? null} label="still missing" tone="lost" />
+                <Count value={totals?.claimed ?? null} label="returned" tone="claimed" />
+              </dl>
+              {error && <p className="hero-error" role="alert">Live totals unavailable: {error}</p>}
+            </div>
+
+            {latest && (
+              <div className="hero-mid">
+                <Link to={`/reports/${latest.id}`} className="hero-ticket">
+                  <div className="mini-stub">
+                    <span className="mini-no">{ticketNo(latest.id)}</span>
+                    <TypeChip type={latest.type} />
+                  </div>
+                  <div className="mini-body">
+                    {latest.status === 'claimed' && <Stamp kind="claimed" animate />}
+                    <span className="mini-cat"><CategoryIcon category={latest.category} size={18} /> {latest.category}</span>
+                    <span className="mini-name">{latest.item_name}</span>
+                    <span className="mini-meta"><MapPin size={14} aria-hidden="true" /> {latest.location}</span>
+                    <span className="mini-meta">{latest.type === 'lost' ? 'Lost' : 'Found'} {formatDate(latest.date)}</span>
+                  </div>
+                </Link>
+                <div className="hero-plinth" aria-hidden="true">
+                  <span>Latest ticket · {relativeDay(latest.created_at.slice(0, 10))}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </section>
 
       <section ref={stepsRef} className="section steps" aria-labelledby="steps-title">
@@ -172,27 +190,8 @@ export default function Home() {
 
       <section ref={mapRef} className="section where" aria-labelledby="where-title">
         <h2 id="where-title" className="section-title">Where things turn up</h2>
-        <p className="section-sub">Open tickets by building, live from the records.</p>
-        <div className="where-grid">
-          <CampusMap reports={reports ?? []} />
-          <aside className="desk-log" aria-labelledby="log-title">
-            <h3 id="log-title">Desk log</h3>
-            <ol>
-              {(reports ?? []).slice(0, 6).map((r) => (
-                <li key={r.id}>
-                  <Link to={`/reports/${r.id}`}>
-                    <span className="log-no">{ticketNo(r.id)}</span>
-                    <span className="log-text">
-                      <strong>{r.item_name}</strong> {r.status === 'claimed' ? 'claimed' : r.type === 'found' ? 'handed in' : 'reported lost'}
-                      <span className="log-where">{r.location}</span>
-                    </span>
-                    <span className="log-when">{relativeDay(r.date)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </aside>
-        </div>
+        <p className="section-sub">Truman’s campus, building by building. Pins are open tickets, live from the records.</p>
+        <CampusMap reports={reports} />
       </section>
 
       <section ref={ctaRef} className="cta" aria-labelledby="cta-title">

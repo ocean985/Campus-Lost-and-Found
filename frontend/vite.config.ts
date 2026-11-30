@@ -9,6 +9,8 @@ const BACKEND_URL = process.env.BACKEND_URL ?? 'http://127.0.0.1:5000'
 
 export default defineConfig({
   plugins: [react()],
+  // three.js (the 3D campus map) is its own ~160 kB gzipped chunk, loaded only on the landing page.
+  build: { chunkSizeWarningLimit: 700 },
   server: {
     port: 5173,
     proxy: {
