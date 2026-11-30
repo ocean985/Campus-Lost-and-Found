@@ -168,6 +168,47 @@ class ApiTests(unittest.TestCase):
         # table must still be there and still have the row
         self.assertEqual(len(self.client.get("/api/reports").get_json()), 1)
 
+    # status filter: open, claimed, alone and with another filter, any case
+    def test_status_filter(self):
+        self.create(item_name="Black Wallet")
+        self.create(item_name="Car Keys", type="found")
+        self.client.patch("/api/reports/1/claim")
+
+        def names(query):
+            res = self.client.get("/api/reports" + query)
+            self.assertEqual(res.status_code, 200)
+            return sorted(r["item_name"] for r in res.get_json())
+
+        self.assertEqual(names("?status=claimed"), ["Black Wallet"])
+        self.assertEqual(names("?status=open"), ["Car Keys"])
+        self.assertEqual(names("?status=OPEN"), ["Car Keys"])  # not case sensitive
+        self.assertEqual(names("?status=open&type=lost"), [])
+
+    # status filter that is not open/claimed (400 that names the field)
+    def test_filter_bad_status_returns_400(self):
+        res = self.client.get("/api/reports?status=lost")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("status", res.get_json()["details"])
+
+    # % _ and \ in a search are plain characters, not LIKE wildcards
+    def test_search_wildcards_are_literal(self):
+        self.create(item_name="100% Cotton Hoodie")
+        self.create(item_name="my_keys")
+        self.create(item_name="mykeys")
+        self.create(item_name="Back\\Slash Bag")
+
+        def names(q):
+            res = self.client.get("/api/reports", query_string={"q": q})
+            self.assertEqual(res.status_code, 200)
+            return sorted(r["item_name"] for r in res.get_json())
+
+        self.assertEqual(names("%"), ["100% Cotton Hoodie"])
+        self.assertEqual(names("100%"), ["100% Cotton Hoodie"])
+        self.assertEqual(names("my_"), ["my_keys"])
+        self.assertEqual(names("_"), ["my_keys"])
+        self.assertEqual(names("\\"), ["Back\\Slash Bag"])
+        self.assertEqual(names("keys"), ["my_keys", "mykeys"])  # normal search still works
+
     # editing a report has to change it and save
     def test_update(self):
         self.create()
