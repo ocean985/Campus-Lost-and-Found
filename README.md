@@ -48,7 +48,7 @@ Each feature maps to a database operation.
 | **Landing page** | Live desk totals, the latest ticket, how it works, recently logged items, a 3D map of Truman's real campus (OpenStreetMap buildings) with a pin on every building that has open tickets | Read (`GET`) |
 | **Log item** | New ticket (e.g. `LF-0006`) for a lost or found item: what, category, where, when, description, contact email | Create (`POST`) |
 | **Records table** | Every ticket, newest first; desk totals (on file, waiting for owner, still missing, returned) that double as filters | Read (`GET`) |
-| **Search and filter** | Keyword search across item, description and place; Lost/Found; category; Open/Claimed; sortable columns | Read (`GET ?q=&type=&category=`) |
+| **Search and filter** | Keyword search across item, description and place; Lost/Found; category; Open/Claimed; sortable columns | Read (`GET ?q=&type=&category=&status=`) |
 | **Ticket panel** | Full record beside the table, with a one-click email to the contact | Read (`GET /<id>`) |
 | **Edit** | Change any field of a ticket | Update (`PUT`) |
 | **Mark as claimed** | Stamps the ticket *Claimed* and moves it to Returned | Update (`PATCH /claim`) |
@@ -174,7 +174,7 @@ Base URL: `http://127.0.0.1:5000`. Everything is JSON.
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
-| `GET` | `/api/reports?q=&category=&type=` | `200` + list, newest first | `400` bad `type` filter |
+| `GET` | `/api/reports?q=&category=&type=&status=` | `200` + list, newest first | `400` bad `type` or `status` filter |
 | `GET` | `/api/reports/<id>` | `200` + report | `404` |
 | `POST` | `/api/reports` | `201` + new report | `400` |
 | `PUT` | `/api/reports/<id>` | `200` + updated report | `400`, `404` |
