@@ -38,7 +38,7 @@ The e2e tests create their own report and delete it at the end, so your data is 
 
 | URL | Screen | API calls |
 |---|---|---|
-| `/` | Landing: live totals, latest ticket, how it works, recently logged, campus map, desk log | `GET /api/reports` |
+| `/` | Landing: live totals, latest ticket, how it works, recently logged, 3D campus map | `GET /api/reports` |
 | `/records` | Records: desk totals, search, Lost/Found, category, Open/Claimed, sortable table | `GET /api/reports` (totals) and `GET /api/reports?q=&type=&category=` (table) |
 | `/reports/:id` | Records with the ticket panel open (full screen on phones): details, email, mark claimed, edit, delete | `GET /api/reports/:id`, `PATCH /claim`, `DELETE` |
 | `/reports/new` | Log item form | `POST /api/reports` |
@@ -55,8 +55,16 @@ Navy header and navy-framed panels with square corners, ticket numbers and dates
 The desk totals are tabs on top of the table and double as filters.
 Claiming a ticket stamps it *Claimed* and turns it into a lilac carbon copy; deleting stamps it *Void*
 and tears a red hatched edge before the row is removed. The stamps are SVG impressions (`components/Stamp.tsx`).
-One typeface (Archivo, bundled, works offline) at two widths: condensed capitals for labels, normal width for everything else.
-Colors are CSS variables at the top of `src/index.css`.
+Three bundled typefaces (they work offline): Unbounded for headlines, Figtree for reading, JetBrains Mono for ticket numbers and counts.
+Found items are green and lost items cobalt; there is no orange or cream anywhere. Colors are CSS variables at the top of `src/index.css`.
+The landing hero is built in three depths under one light from the upper left: the campus in 3D far back, the latest ticket
+standing on a plinth in the middle, and the header in front.
+
+The campus is real: building footprints, streets and fields come from OpenStreetMap (© OpenStreetMap contributors, ODbL),
+saved as `src/data/campus.json` in metres. Heights are estimated from floor counts. `components/Campus3D.tsx` extrudes the
+footprints with three.js, lights them with one directional light that casts every shadow, and stands a pin on each building
+with open tickets. three.js loads as a separate chunk only on the landing page. Without WebGL the page still works:
+the hot-spot list beside the map carries the same numbers.
 Motion (counts ticking up, the ticket tearing open, rows settling in, sections revealing) is short and switches off when the system asks for reduced motion.
 
 ## How it handles errors
@@ -79,7 +87,10 @@ src/
   format.ts               dates and ticket numbers
   pages/Home.tsx          landing page (all figures come live from the API)
   pages/Records.tsx       totals, filters, sortable table; opens the ticket panel
-  components/CampusMap    map of open items per building, simplified from Truman's campus map
+  campus.ts               campus buildings and the words a report's location is matched on
+  data/campus.json        Truman building footprints, streets and fields from OpenStreetMap
+  components/Campus3D     the campus in 3D (three.js): one light, shadows, pins per building
+  components/CampusMap    3D map section with the hot-spot list (works without WebGL)
   hooks/motion.ts         count-up numbers and scroll reveal (off with reduced motion)
   components/TicketPanel  one ticket: details, claim, edit, delete (with confirm)
   components/ReportForm   log / edit form

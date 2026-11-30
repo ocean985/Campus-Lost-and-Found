@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://campus-lost-found-cs315.vercel.app/sitemap.xml

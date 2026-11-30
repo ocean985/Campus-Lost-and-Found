@@ -1,4 +1,6 @@
-import '@fontsource-variable/archivo/standard.css'
+import '@fontsource-variable/figtree'
+import '@fontsource-variable/unbounded'
+import '@fontsource-variable/jetbrains-mono'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

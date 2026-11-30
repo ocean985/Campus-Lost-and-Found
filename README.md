@@ -45,7 +45,7 @@ Each feature maps to a database operation.
 
 | Feature | What it does | Operation |
 |---|---|---|
-| **Landing page** | Live desk totals, the latest ticket, how it works, recently logged items, a map of open items by building (simplified from Truman's campus map), and a desk log | Read (`GET`) |
+| **Landing page** | Live desk totals, the latest ticket, how it works, recently logged items, a 3D map of Truman's real campus (OpenStreetMap buildings) with a pin on every building that has open tickets | Read (`GET`) |
 | **Log item** | New ticket (e.g. `LF-0006`) for a lost or found item: what, category, where, when, description, contact email | Create (`POST`) |
 | **Records table** | Every ticket, newest first; desk totals (on file, waiting for owner, still missing, returned) that double as filters | Read (`GET`) |
 | **Search and filter** | Keyword search across item, description and place; Lost/Found; category; Open/Claimed; sortable columns | Read (`GET ?q=&type=&category=`) |
@@ -63,7 +63,7 @@ Works on phones and desktops, with keyboard and screen readers (checked automati
 |---|---|
 | ![Records table with desk totals](docs/screenshots/records.jpg) | ![Ticket stamped claimed](docs/screenshots/ticket-claimed.jpg) |
 | **How it works (landing)** | **Where things turn up (landing)** |
-| ![Four steps mapped to CRUD](docs/screenshots/landing-steps.jpg) | ![Campus map and desk log](docs/screenshots/landing-map.jpg) |
+| ![Four steps mapped to CRUD](docs/screenshots/landing-steps.jpg) | ![3D campus map with open tickets by building](docs/screenshots/landing-map.jpg) |
 | **Filtered: open lost items** | **Form validation** |
 | ![Records filtered to open lost items](docs/screenshots/filtered.jpg) | ![Log item form showing validation messages](docs/screenshots/form-validation.jpg) |
 
@@ -92,7 +92,7 @@ flowchart LR
 
 | Part | Technology |
 |---|---|
-| Frontend | React 19, TypeScript, Vite, React Router |
+| Frontend | React 19, TypeScript, Vite, React Router, three.js (3D campus map) |
 | Backend | Python, Flask, flask-cors, python-dotenv |
 | Database | SQLite (one `reports` table) |
 | Testing | pytest, Postman/Newman, Vitest, Playwright, GitHub Actions |
