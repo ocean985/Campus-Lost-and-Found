@@ -173,7 +173,8 @@ def create_app(db_path=None):
         "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
     )
     CORS(app, origins=[o.strip() for o in origins.split(",") if o.strip()])
-
+    def escape_like(value):
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     # GET /api/reports  (list all with optional search and filters) 
     @app.route("/api/reports", methods=["GET"])
     def list_reports():
@@ -181,9 +182,13 @@ def create_app(db_path=None):
         q = request.args.get("q", "").strip()
         category = request.args.get("category", "").strip()
         report_type = request.args.get("type", "").strip().lower()
+        status = request.args.get("status", "").strip().lower()
 
         if report_type and report_type not in ("lost", "found"):
             return bad_request({"type": "type filter must be 'lost' or 'found'."})
+
+        if status and status not in ("open", "claimed"):
+            return bad_request({"status": "status filter must be 'open' or 'claimed'."})
 
         #starting with WHERE 1=1 (always true) so we can just add AND for each filter the user gave, without worrying about the first one
         sql = "SELECT * FROM reports WHERE 1=1"
@@ -192,9 +197,12 @@ def create_app(db_path=None):
         # keyword search looks in the name, description and location
         #  % is anything before/after so it matches partial words
         if q:
-            # LIKE is matching patterns and case insensetive (looser checking than =) and ? is placeholder but user's text is never pasted into the SQl so no SQL injection through the search box
-            sql += " AND (item_name LIKE ? OR description LIKE ? OR location LIKE ?)"
-            like = f"%{q}%"
+            sql += (
+                " AND (item_name LIKE ? ESCAPE '\\'"
+                " OR description LIKE ? ESCAPE '\\'"
+                " OR location LIKE ? ESCAPE '\\')"
+            )
+            like = f"%{escape_like(q)}%"
             params.extend([like, like, like])
         # category must match exactly, but NOCASE ignores case
         if category:
@@ -203,6 +211,9 @@ def create_app(db_path=None):
         if report_type:
             sql += " AND type = ?"
             params.append(report_type)
+        if status:
+            sql += " AND status = ?"
+            params.append(status)
 
         # newest report first
         sql += " ORDER BY id DESC"
