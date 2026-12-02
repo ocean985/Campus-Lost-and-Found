@@ -278,7 +278,7 @@ Campus-Lost-and-Found/
 | Member | Proposal | Build |
 |---|---|---|
 | Betel | Project overview and problem | |
-| Saron | User workflow, minimum working version | |
+| Saron | User workflow, minimum working version | System Design, System Workflow |
 | Ocean | Technologies and architecture | Backend: Flask API, database, pytest suite |
 | Tutu | Testing, work plan, coordination, AI use | Frontend, Postman collection, CI |
 | Eyael | Testing, work plan, coordination, AI use | |
