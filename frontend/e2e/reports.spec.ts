@@ -141,10 +141,26 @@ test('unknown tickets and pages show the not-found page', async ({ page }) => {
 })
 
 test('no horizontal scrolling on any page', async ({ page }) => {
-  for (const path of ['/', '/records', '/reports/new', '/reports/1']) {
+  for (const path of ['/', '/records', '/reports/new', '/reports/1', '/slides']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, `page ${path} scrolls sideways`).toBeLessThanOrEqual(0)
   }
+})
+
+test('slides page: next, previous and arrow keys move through the deck', async ({ page }) => {
+  await page.goto('/slides')
+  await expect(page.getByText('1 / 17')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText('2 / 17')).toBeVisible()
+  await expect(page).toHaveURL('/slides?s=2')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByText('3 / 17')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByText('2 / 17')).toBeVisible()
+  await page.keyboard.press('End')
+  await expect(page.getByText('17 / 17')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
 })
