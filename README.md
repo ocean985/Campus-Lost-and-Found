@@ -25,6 +25,7 @@ CS 315 Internet Programming · Fall 2026 · Truman State University
 - [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Live demo](#live-demo)
+- [Presentation](#presentation)
 - [User manual](#user-manual)
 - [Getting started](#getting-started)
 - [API](#api)
@@ -126,6 +127,18 @@ python scripts/load_demo_data.py --base-url https://campus-lost-found-cs315.fly.
 
 Deploy files: `backend/Dockerfile`, `backend/fly.toml`, `backend/.dockerignore`, `frontend/vercel.json`.
 </details>
+
+## Presentation
+
+**[📄 Presentation slides (PDF)](docs/PRESENTATION_SLIDES.pdf)**: 17 slides for the final presentation and demo.
+
+| Slides | Presenter | Topic |
+|---|---|---|
+| 3–5 | Betel | The problem, our idea, the major features |
+| 6–7 | Saron | User workflow and the user's manual |
+| 8–10 | Ocean | Architecture, REST API, validation |
+| 11–12 | Tutu | Frontend: records, tickets, phones and the 3D map |
+| 13–17 | Eyael | Live demo, testing, results, how we worked |
 
 ## User manual
 
@@ -281,6 +294,7 @@ Campus-Lost-and-Found/
 ├── tests/postman/          Postman collection
 ├── docs/
 │   ├── TESTING.md          test plan, demo script, evidence checklist
+│   ├── PRESENTATION_SLIDES.pdf  final presentation (17 slides)
 │   ├── USER_MANUAL.pdf     user's manual (4 use cases)
 │   └── screenshots/
 └── .github/workflows/      CI
