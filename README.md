@@ -25,6 +25,7 @@ CS 315 Internet Programming · Fall 2026 · Truman State University
 - [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Live demo](#live-demo)
+- [User manual](#user-manual)
 - [Getting started](#getting-started)
 - [API](#api)
 - [Testing](#testing)
@@ -125,6 +126,17 @@ python scripts/load_demo_data.py --base-url https://campus-lost-found-cs315.fly.
 
 Deploy files: `backend/Dockerfile`, `backend/fly.toml`, `backend/.dockerignore`, `frontend/vercel.json`.
 </details>
+
+## User manual
+
+**[📄 User's Manual (PDF)](docs/USER_MANUAL.pdf)**, written by Saron. It's a step-by-step guide for people using the desk's
+website, with no technical knowledge needed. It covers:
+
+- what you can do from the home page
+- **Use case 1:** report something you lost
+- **Use case 2:** report something someone found, and change a detail on a saved ticket
+- **Use case 3:** search for something you lost, and what to do if you can't find it
+- **Use case 4:** mark an item as returned, and delete a duplicate or mistaken report
 
 ## Getting started
 
@@ -269,6 +281,7 @@ Campus-Lost-and-Found/
 ├── tests/postman/          Postman collection
 ├── docs/
 │   ├── TESTING.md          test plan, demo script, evidence checklist
+│   ├── USER_MANUAL.pdf     user's manual (4 use cases)
 │   └── screenshots/
 └── .github/workflows/      CI
 ```
@@ -278,7 +291,7 @@ Campus-Lost-and-Found/
 | Member | Proposal | Build |
 |---|---|---|
 | Betel | Project overview and problem | |
-| Saron | User workflow, minimum working version | System Design, System Workflow |
+| Saron | User workflow, minimum working version | System Design, System Workflow, User's Manual |
 | Ocean | Technologies and architecture | Backend: Flask API, database, pytest suite |
 | Tutu | Testing, work plan, coordination, AI use | Frontend, Postman collection, CI |
 | Eyael | Testing, work plan, coordination, AI use | |
