@@ -20,17 +20,20 @@ let nextId = seed.length + 1
 const reply = <T>(value: T) =>
   new Promise<T>((resolve) => setTimeout(() => resolve(structuredClone(value)), 120))
 
+// Returns the report with this id, or throws a 404 like the real API.
 function find(id: number): Report {
   const report = reports.find((r) => r.id === id)
   if (!report) throw new ApiError(404, `Report ${id} not found.`)
   return report
 }
 
+// Runs the shared form rules and throws a 400 with field errors, like the real API.
 function check(input: ReportInput) {
   const errors = validateReport(input)
   if (Object.keys(errors).length) throw new ApiError(400, 'Validation failed.', errors as Record<string, string>)
 }
 
+// Puts the fake records back to the starting data (used between tests).
 export function resetMock() {
   reports = structuredClone(seed)
   nextId = seed.length + 1

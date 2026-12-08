@@ -7,6 +7,7 @@ import NewReport from './pages/NewReport'
 import NotFound from './pages/NotFound'
 import Records from './pages/Records'
 
+// App shell: the top bar (brand, Records, Log item) and the page routes. Every screen renders inside <main>.
 export default function App() {
   const { pathname } = useLocation()
   return (

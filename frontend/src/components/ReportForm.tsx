@@ -20,6 +20,8 @@ interface Props {
   onSubmit: (input: ReportInput) => Promise<void>
 }
 
+// The Log item / Edit form. Checks every field in the browser first (same rules as the backend),
+// then calls onSubmit; if the API still returns 400, its field errors are shown under each field.
 export default function ReportForm({ initial = EMPTY, submitLabel, onSubmit }: Props) {
   const [values, setValues] = useState<ReportInput>(initial)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -31,11 +33,13 @@ export default function ReportForm({ initial = EMPTY, submitLabel, onSubmit }: P
   if (initial.category && !categories.some((c) => c.toLowerCase() === initial.category.toLowerCase()))
     categories.unshift(initial.category)
 
+  // Updates one field and clears that field's error message as soon as the user changes it.
   function set<K extends keyof ReportInput>(key: K, value: ReportInput[K]) {
     setValues((v) => ({ ...v, [key]: value }))
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }))
   }
 
+  // Moves keyboard focus to the first field with an error, so screen-reader users hear it.
   function focusFirst(found: FieldErrors) {
     const first = Object.keys(found)[0]
     if (first) document.getElementById(`field-${first}`)?.focus()

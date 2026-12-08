@@ -5,6 +5,7 @@ import { api } from '../api/reports'
 import ReportForm from '../components/ReportForm'
 import { ticketNo } from '../format'
 
+// /reports/new — empty ReportForm; creates the ticket with POST /api/reports, then opens it.
 export default function NewReport() {
   const navigate = useNavigate()
   useEffect(() => {

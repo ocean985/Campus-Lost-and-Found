@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyArt from '../components/EmptyArt'
 
+// 404 screen for unknown pages and for tickets that don't exist (or were deleted).
 export default function NotFound({ what = 'page' }: { what?: 'page' | 'ticket' }) {
   useEffect(() => {
     document.title = 'Not found · Campus Lost & Found'

@@ -38,6 +38,7 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: 'status', label: 'Status', className: 'col-status' },
 ]
 
+// One desk-total tab (On file, Waiting for owner, Still missing, Returned) that doubles as a filter.
 function ViewTab({ label, count, pressed, onClick }: { label: string; count: number | null; pressed: boolean; onClick: () => void }) {
   const shown = useCountUp(count, 600)
   return (
@@ -47,6 +48,8 @@ function ViewTab({ label, count, pressed, onClick }: { label: string; count: num
   )
 }
 
+// Records page: the searchable, sortable table of every ticket, the desk-total tabs,
+// and the ticket panel for /reports/:id. Re-fetches from the API whenever the filters change.
 export default function Records() {
   const params = useParams()
   const selectedId = params.id !== undefined ? Number(params.id) : null
@@ -121,6 +124,7 @@ export default function Records() {
     }
   }, [version])
 
+  // Sets or removes one filter in the URL (q, type, category, status); empty means removed.
   function setParam(key: string, value: string) {
     setSearch(
       (prev) => {
@@ -133,6 +137,7 @@ export default function Records() {
     )
   }
 
+  // Column header click: sorts by that column, or flips the direction if it's already sorted by it.
   function toggleSort(key: SortKey) {
     setSearch(
       (prev) => {
@@ -147,6 +152,7 @@ export default function Records() {
     )
   }
 
+  // Applies a desk-total tab: sets its type and status filters together.
   function applyView(v: (typeof VIEWS)[number]) {
     setSearch(
       (prev) => {
@@ -161,6 +167,7 @@ export default function Records() {
     )
   }
 
+  // "Clear filters": empties the search box and removes every filter from the URL.
   function clearFilters() {
     setQuery('')
     setSearch({}, { replace: true })

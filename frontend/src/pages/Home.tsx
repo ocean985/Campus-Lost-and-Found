@@ -13,6 +13,7 @@ import type { Report } from '../types'
 
 const Campus3D = lazy(() => import('../components/Campus3D'))
 
+// One of the live desk totals under the hero (on file, waiting for owner, …), counting up on load.
 function Count({ value, label, tone }: { value: number | null; label: string; tone?: string }) {
   const shown = useCountUp(value)
   return (
@@ -34,6 +35,8 @@ const STEPS = [
     text: 'Old or duplicate tickets are voided and removed from the records.' },
 ]
 
+// Landing page: hero with search, live desk totals, the latest ticket, how it works,
+// recently logged items and the campus map. Loads every report once with GET /api/reports.
 export default function Home() {
   const navigate = useNavigate()
   const [reports, setReports] = useState<Report[] | null>(null)
@@ -64,6 +67,7 @@ export default function Home() {
   const latest = reports?.[0] ?? null
   const recent = reports?.slice(0, 4) ?? []
 
+  // Hero search box: opens Records with the search term in the URL (?q=…).
   function submit(e: FormEvent) {
     e.preventDefault()
     navigate(q.trim() ? `/records?q=${encodeURIComponent(q.trim())}` : '/records')

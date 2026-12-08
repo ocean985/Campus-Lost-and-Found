@@ -6,6 +6,8 @@ import type { Report } from '../types'
 
 const Campus3D = lazy(() => import('./Campus3D'))
 
+// Landing-page map section: the 3D campus (loaded lazily) plus a list of buildings
+// with open tickets, each linking to Records filtered to that building.
 export default function CampusMap({ reports }: { reports: Report[] | null }) {
   const { list, elsewhere } = openByBuilding(reports ?? [])
 

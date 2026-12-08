@@ -173,6 +173,7 @@ def create_app(db_path=None):
         "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
     )
     CORS(app, origins=[o.strip() for o in origins.split(",") if o.strip()])
+    # escapes \, % and _ in the search text so LIKE treats them as normal characters (searching "50%" finds "50%")
     def escape_like(value):
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     # GET /api/reports  (list all with optional search and filters) 
