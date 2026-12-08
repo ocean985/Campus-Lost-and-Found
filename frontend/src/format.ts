@@ -4,6 +4,7 @@ function parseDay(value: string): Date | null {
   return y && m && d ? new Date(y, m - 1, d) : null
 }
 
+// "2026-11-27" -> "Nov 27, 2026". Returns the raw value if it isn't a date.
 export function formatDate(value: string): string {
   const day = parseDay(value)
   return day

@@ -19,6 +19,8 @@ interface Props {
 
 const STAMP_HOLD_MS = 650
 
+// The ticket shown beside the Records table: loads one report (GET /api/reports/<id>) and
+// offers Email, Edit, Mark as claimed (PATCH) and Delete (DELETE, after a confirm step).
 export default function TicketPanel({ id, onChanged, closeTo, onMissing }: Props) {
   const navigate = useNavigate()
   const [report, setReport] = useState<Report | null>(null)

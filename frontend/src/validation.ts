@@ -14,12 +14,14 @@ export const MAX_LENGTHS: Partial<Record<keyof ReportInput, number>> = {
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
+// Today's date as YYYY-MM-DD in the user's time zone (dates can't be in the future).
 export function todayISO(): string {
   const d = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+// Checks a report before it is sent; returns a message per invalid field (empty object = valid).
 export function validateReport(input: ReportInput, today: string = todayISO()): FieldErrors {
   const errors: FieldErrors = {}
   if (input.type !== 'lost' && input.type !== 'found') errors.type = 'Choose lost or found.'

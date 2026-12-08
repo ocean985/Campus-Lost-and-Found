@@ -30,6 +30,7 @@ const shapeOf = (p: Pt[]) => {
   return s
 }
 
+// Turns a 2D outline (lawn, parking lot) into a flat 3D shape lying at height y.
 function flat(p: Pt[], y: number) {
   const g = new THREE.ShapeGeometry(shapeOf(p))
   g.rotateX(-Math.PI / 2)
@@ -37,6 +38,7 @@ function flat(p: Pt[], y: number) {
   return g
 }
 
+// Builds one mesh of flat strips (roads and paths) of width w along each polyline, at height y.
 function ribbons(lines: { w: number; p: Pt[] }[], y: number) {
   const pos: number[] = []
   const idx: number[] = []
@@ -87,6 +89,8 @@ type Props = {
   className?: string
 }
 
+// The three.js scene: Truman's real buildings from OpenStreetMap, with a pin on each building
+// that has open tickets. Falls back to nothing if the browser has no WebGL.
 export default function Campus3D({ counts, mode, shift = [0, 0], className }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const key = counts.map((c) => `${c.building.osm}:${c.found}:${c.lost}`).join('|')

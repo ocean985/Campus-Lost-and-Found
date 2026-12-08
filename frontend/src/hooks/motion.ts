@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+// True when the user has asked the OS for less motion; animations are skipped then.
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

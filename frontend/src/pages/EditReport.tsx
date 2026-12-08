@@ -7,6 +7,8 @@ import { ticketNo } from '../format'
 import type { Report } from '../types'
 import NotFound from './NotFound'
 
+// /reports/:id/edit — loads the ticket, shows it in ReportForm, and saves with PUT /api/reports/<id>.
+// Unknown ids show the not-found page.
 export default function EditReport() {
   const id = Number(useParams().id)
   const navigate = useNavigate()

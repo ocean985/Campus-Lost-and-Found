@@ -31,10 +31,12 @@ export const BUILDINGS: Building[] = [
   { name: 'McKinney Center', short: 'McKinney', osm: 'McKinney Center', match: ['mckinney'] },
 ]
 
+// True if `needle` appears in `text` as a whole word ("ryle" matches "Ryle Hall" but not "Coryle").
 function hasWord(text: string, needle: string) {
   return new RegExp(`(^|[^a-z])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(text)
 }
 
+// Finds which campus building a free-text location mentions, if any (used for the map pins).
 export function buildingFor(location: string) {
   const l = location.toLowerCase()
   return BUILDINGS.find((b) => b.match.some((m) => hasWord(l, m)))
