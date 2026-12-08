@@ -27,6 +27,7 @@ CS 315 Internet Programming · Fall 2026 · Truman State University
 - [Live demo](#live-demo)
 - [Presentation](#presentation)
 - [User manual](#user-manual)
+- [System manual](#system-manual)
 - [Getting started](#getting-started)
 - [API](#api)
 - [Testing](#testing)
@@ -151,6 +152,18 @@ website, with no technical knowledge needed. It covers:
 - **Use case 3:** search for something you lost, and what to do if you can't find it
 - **Use case 4:** mark an item as returned, and delete a duplicate or mistaken report
 
+## System manual
+
+**[📄 System Manual (PDF)](docs/SYSTEM_MANUAL.pdf)** is the developer's guide (15 pages). It covers:
+
+- the architecture, with diagrams, and how the frontend, API and database talk to each other
+- the technologies and every major backend and frontend module
+- the database schema and the full REST API
+- installation, running, all four test layers and a manual verification checklist
+- deployment to Vercel and Fly.io, troubleshooting, and security and limitations
+
+Its source is [docs/manual-src/system_manual.html](docs/manual-src/system_manual.html), and the rebuild command is at the top of that file.
+
 ## Getting started
 
 You need **Python 3.10+** and **Node.js 20+**.
@@ -267,7 +280,7 @@ curl -X POST http://127.0.0.1:5000/api/reports \
 
 | What | Tool | Run it |
 |---|---|---|
-| Backend unit tests (28) | pytest | `cd backend && python -m pytest -v` |
+| Backend unit tests (31) | pytest | `cd backend && python -m pytest -v` |
 | API tests, every endpoint and error (31 requests) | Postman / Newman | `npx newman run tests/postman/campus-lost-and-found.postman_collection.json` |
 | Frontend unit tests | Vitest | `cd frontend && npm test` |
 | Browser tests against the real backend, desktop + phone, plus accessibility scans (axe-core) | Playwright | `cd frontend && npm run test:e2e` |
@@ -296,6 +309,7 @@ Campus-Lost-and-Found/
 │   ├── TESTING.md          test plan, demo script, evidence checklist
 │   ├── PRESENTATION_SLIDES.pdf  final presentation (17 slides)
 │   ├── USER_MANUAL.pdf     user's manual (4 use cases)
+│   ├── SYSTEM_MANUAL.pdf   system manual (architecture, setup, testing, deployment)
 │   └── screenshots/
 └── .github/workflows/      CI
 ```
