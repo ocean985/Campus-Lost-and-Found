@@ -207,7 +207,10 @@ export default function Home() {
       <footer className="site-foot">
         <span>Campus Lost &amp; Found</span>
         <span>CS 315 Internet Programming · Fall 2026 · Truman State University</span>
-        <span>React · Flask · SQLite</span>
+        <span>
+          React · Flask · SQLite ·{' '}
+          <a href="/slides.pdf" target="_blank" rel="noopener">Project slides (PDF)</a>
+        </span>
       </footer>
     </div>
   )
