@@ -9,6 +9,7 @@ const pages = [
   { name: 'ticket', path: '/reports/1', ready: '#ticket-title' },
   { name: 'log item form', path: '/reports/new', ready: 'form' },
   { name: 'not found', path: '/reports/999999', ready: 'h1' },
+  { name: 'slides', path: '/slides', ready: '.deck-stage img' },
 ]
 
 for (const p of pages) {
