@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campus Lost &amp; Found: System Manual</title>
+<!-- Source of docs/SYSTEM_MANUAL.pdf. To rebuild the PDF (macOS):
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu \
+       --no-pdf-header-footer --print-to-pdf=docs/SYSTEM_MANUAL.pdf docs/manual-src/system_manual.html -->
+<style>
+  @page { size: Letter; margin: 0.85in 0.9in 0.9in; }
+  :root { --navy:#0d1b3d; --purple:#4b2e83; --muted:#47506b; --line:#c9cedc; --tint:#f0ebf8; --ground:#f2f4fa; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 12pt; line-height: 1.45; color: #10162a; margin: 0; }
+  h1 { font-size: 26pt; color: var(--navy); margin: 0 0 4pt; line-height: 1.15; }
+  h2 { font-size: 17pt; color: var(--navy); margin: 22pt 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid var(--navy); break-after: avoid; }
+  h3 { font-size: 13.5pt; color: var(--purple); margin: 14pt 0 6pt; break-after: avoid; }
+  p { margin: 0 0 8pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+  li { margin-bottom: 3pt; }
+  code, pre { font-family: Menlo, "Courier New", monospace; font-size: 12pt; }
+  code { background: var(--ground); padding: 0 3pt; border-radius: 2pt; }
+  pre { background: var(--ground); border-left: 4px solid var(--purple); padding: 8pt 10pt; margin: 0 0 10pt; white-space: pre-wrap; line-height: 1.35; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 10pt; font-size: 12pt; }
+  th, td { border: 1px solid var(--line); padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  th { background: var(--navy); color: #f2f4fa; font-weight: 600; }
+  tr { break-inside: avoid; }
+  figure { margin: 6pt 0 12pt; break-inside: avoid; }
+  figcaption { font-size: 12pt; color: var(--muted); margin-top: 4pt; }
+  .cover { border-bottom: 3px solid var(--navy); padding-bottom: 10pt; margin-bottom: 12pt; }
+  .meta { color: var(--muted); margin: 0; }
+  .note { background: var(--tint); border-left: 4px solid var(--purple); padding: 6pt 10pt; margin: 0 0 10pt; }
+  .toc { columns: 2; column-gap: 24pt; margin: 0 0 6pt; padding-left: 18pt; }
+  .toc li { margin-bottom: 2pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Campus Lost &amp; Found: System Manual</h1>
+  <p class="meta">CS 315 Internet Programming · Fall 2026 · Truman State University</p>
+  <p class="meta">Team: Betel, Saron Gebremichael, Ocean, Tutu Mtetwa, Eyael Lera</p>
+  <p class="meta">Live system: https://campus-lost-found-cs315.vercel.app · Source: https://github.com/ocean985/Campus-Lost-and-Found</p>
+</div>
+
+<p>This manual explains Campus Lost &amp; Found from a developer’s point of view: how the system is built, how its parts talk to each other, and how another person can install, run, test and deploy it. The User’s Manual (<code>docs/USER_MANUAL.pdf</code>) covers the same system from a user’s point of view.</p>
+
+<ol class="toc">
+  <li>Purpose and scope</li>
+  <li>System architecture</li>
+  <li>Technologies used</li>
+  <li>Repository structure</li>
+  <li>Backend modules</li>
+  <li>Database</li>
+  <li>REST API</li>
+  <li>Frontend modules</li>
+  <li>Installation and setup</li>
+  <li>Running the system</li>
+  <li>Testing and verification</li>
+  <li>Deployment</li>
+  <li>Troubleshooting</li>
+  <li>Security and limitations</li>
+</ol>
+
+<h2>1. Purpose and scope</h2>
+<p>Lost items on campus end up at different front desks, in group chats and on flyers, so there is no single place to look. Campus Lost &amp; Found is a web application for the campus lost and found desk. Every lost or found item is stored as one numbered ticket (for example <code>LF-0027</code>) in a database. Users can:</p>
+<ul>
+  <li><b>Create</b> a ticket for a lost or found item (item, category, description, location, date, contact email).</li>
+  <li><b>Read</b> tickets: list them newest first, search by keyword, filter by type, category and status, sort columns, and open one ticket.</li>
+  <li><b>Update</b> a ticket’s details, or mark it <i>claimed</i> once the owner has picked the item up.</li>
+  <li><b>Delete</b> a duplicate or mistaken ticket after a confirmation step.</li>
+</ul>
+<p>Every user action maps to exactly one REST call and one SQL statement, which makes the system easy to follow end to end. The system has no user accounts: this was a deliberate scope decision for the course project, discussed in section 14.</p>
+
+<h2>2. System architecture</h2>
+<p>The system has three tiers: a React single-page application in the browser, a Flask REST API, and a SQLite database. The browser never talks to the database directly; every read and write goes through the API, which validates the data first.</p>
+
+<figure>
+<svg viewBox="0 0 680 300" width="100%" role="img" aria-label="Architecture diagram: browser running React talks over HTTP and JSON to the Flask REST API, which reads and writes the SQLite database">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b2e83"/></marker>
+  </defs>
+  <rect x="10" y="10" width="660" height="280" rx="6" fill="#f2f4fa" stroke="#c9cedc"/>
+  <!-- tier 1 -->
+  <rect x="30" y="70" width="180" height="150" rx="6" fill="#fff" stroke="#0d1b3d" stroke-width="2"/>
+  <text x="120" y="96" text-anchor="middle" font-family="Helvetica" font-size="15" font-weight="700" fill="#0d1b3d">Browser</text>
+  <text x="120" y="118" text-anchor="middle" font-family="Helvetica" font-size="13" fill="#10162a">React 19 + TypeScript</text>
+  <text x="120" y="138" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">pages, components,</text>
+  <text x="120" y="154" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">form validation,</text>
+  <text x="120" y="170" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">api/reports.ts client</text>
+  <text x="120" y="200" text-anchor="middle" font-family="Menlo" font-size="11" fill="#4b2e83">port 5173 (dev)</text>
+  <!-- tier 2 -->
+  <rect x="250" y="70" width="180" height="150" rx="6" fill="#fff" stroke="#0d1b3d" stroke-width="2"/>
+  <text x="340" y="96" text-anchor="middle" font-family="Helvetica" font-size="15" font-weight="700" fill="#0d1b3d">Flask REST API</text>
+  <text x="340" y="118" text-anchor="middle" font-family="Helvetica" font-size="13" fill="#10162a">backend/app.py</text>
+  <text x="340" y="138" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">routes, validation,</text>
+  <text x="340" y="154" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">CORS, JSON errors</text>
+  <text x="340" y="170" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">(gunicorn in production)</text>
+  <text x="340" y="200" text-anchor="middle" font-family="Menlo" font-size="11" fill="#4b2e83">port 5000 (dev)</text>
+  <!-- tier 3 -->
+  <rect x="470" y="70" width="180" height="150" rx="6" fill="#fff" stroke="#0d1b3d" stroke-width="2"/>
+  <text x="560" y="96" text-anchor="middle" font-family="Helvetica" font-size="15" font-weight="700" fill="#0d1b3d">SQLite database</text>
+  <text x="560" y="118" text-anchor="middle" font-family="Helvetica" font-size="13" fill="#10162a">lostfound.db</text>
+  <text x="560" y="138" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">one table: reports</text>
+  <text x="560" y="154" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">one row per ticket</text>
+  <text x="560" y="200" text-anchor="middle" font-family="Menlo" font-size="11" fill="#4b2e83">file on disk / volume</text>
+  <!-- arrows -->
+  <line x1="212" y1="125" x2="246" y2="125" stroke="#4b2e83" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="246" y1="165" x2="212" y2="165" stroke="#4b2e83" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="432" y1="125" x2="466" y2="125" stroke="#4b2e83" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="466" y1="165" x2="432" y2="165" stroke="#4b2e83" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="229" y="52" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#4b2e83">HTTP request + JSON</text>
+  <text x="229" y="250" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#4b2e83">JSON + status code</text>
+  <text x="229" y="266" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#4b2e83">200 / 201 / 400 / 404</text>
+  <text x="449" y="52" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#4b2e83">SQL with ? placeholders</text>
+  <text x="449" y="250" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#4b2e83">rows</text>
+</svg>
+<figcaption>Figure 1. Three-tier architecture. Arrows show one request and its response.</figcaption>
+</figure>
+
+<h3>How the components communicate</h3>
+<p>The frontend and backend communicate only through HTTP requests to <code>/api/reports…</code> with JSON bodies. For example, when a user submits the <i>Log item</i> form:</p>
+<ol>
+  <li>React checks the form in the browser (<code>validation.ts</code>). If a field is wrong, a message appears under it and no request is sent.</li>
+  <li>The API client (<code>api/reports.ts</code>) sends <code>POST /api/reports</code> with the report as JSON.</li>
+  <li>Flask’s <code>create_report()</code> validates the body again with <code>validate_report()</code>. Invalid data gets <code>400 Bad Request</code> with one message per field.</li>
+  <li>Valid data is inserted into SQLite with a parameterised <code>INSERT</code>. Flask reads the new row back and returns it with <code>201 Created</code>.</li>
+  <li>React navigates to <code>/reports/&lt;id&gt;</code>, shows the new ticket and a “Ticket LF-00xx created” message.</li>
+</ol>
+<p>In development, the Vite dev server forwards every <code>/api</code> request to Flask on port 5000, so the browser only uses one address. In production, Vercel does the same forwarding with a rewrite rule to the Flask server on Fly.io (Figure 2).</p>
+
+<figure>
+<svg viewBox="0 0 680 150" width="100%" role="img" aria-label="Deployment diagram: user's browser loads the React build from Vercel; Vercel forwards /api requests to Flask on Fly.io, which stores SQLite on a persistent volume">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4b2e83"/></marker>
+  </defs>
+  <rect x="10" y="10" width="660" height="130" rx="6" fill="#f2f4fa" stroke="#c9cedc"/>
+  <rect x="25" y="45" width="130" height="60" rx="6" fill="#fff" stroke="#0d1b3d" stroke-width="2"/>
+  <text x="90" y="72" text-anchor="middle" font-family="Helvetica" font-size="14" font-weight="700" fill="#0d1b3d">User’s browser</text>
+  <text x="90" y="92" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">phone or desktop</text>
+  <rect x="200" y="45" width="150" height="60" rx="6" fill="#fff" stroke="#0d1b3d" stroke-width="2"/>
+  <text x="275" y="72" text-anchor="middle" font-family="Helvetica" font-size="14" font-weight="700" fill="#0d1b3d">Vercel</text>
+  <text x="275" y="92" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">React build (dist/)</text>
+  <rect x="395" y="45" width="130" height="60" rx="6" fill="#fff" stroke="#0d1b3d" stroke-width="2"/>
+  <text x="460" y="72" text-anchor="middle" font-family="Helvetica" font-size="14" font-weight="700" fill="#0d1b3d">Fly.io</text>
+  <text x="460" y="92" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#47506b">Flask + gunicorn</text>
+  <rect x="555" y="45" width="105" height="60" rx="6" fill="#fff" stroke="#0d1b3d" stroke-width="2"/>
+  <text x="607" y="72" text-anchor="middle" font-family="Helvetica" font-size="14" font-weight="700" fill="#0d1b3d">Volume</text>
+  <text x="607" y="92" text-anchor="middle" font-family="Menlo" font-size="11" fill="#47506b">/data/lostfound.db</text>
+  <line x1="157" y1="75" x2="196" y2="75" stroke="#4b2e83" stroke-width="2.5" marker-end="url(#b)"/>
+  <line x1="352" y1="75" x2="391" y2="75" stroke="#4b2e83" stroke-width="2.5" marker-end="url(#b)"/>
+  <line x1="527" y1="75" x2="551" y2="75" stroke="#4b2e83" stroke-width="2.5" marker-end="url(#b)"/>
+  <text x="372" y="128" text-anchor="middle" font-family="Helvetica" font-size="12" fill="#4b2e83">vercel.json rewrites /api/* to the Fly.io app</text>
+</svg>
+<figcaption>Figure 2. Deployment of the live demo.</figcaption>
+</figure>
+
+<h2>3. Technologies used</h2>
+<table>
+  <tr><th style="width:24%">Layer</th><th>Technology (version)</th><th style="width:36%">Used for</th></tr>
+  <tr><td>Frontend language</td><td>TypeScript, HTML, CSS</td><td>All browser code is type-checked</td></tr>
+  <tr><td>Frontend framework</td><td>React 19, React Router 7</td><td>Components, pages and URL routing</td></tr>
+  <tr><td>Build tool</td><td>Vite 8</td><td>Dev server with <code>/api</code> proxy, production build</td></tr>
+  <tr><td>Frontend libraries</td><td>three.js 0.187, lucide-react, Fontsource fonts</td><td>3D campus map, icons, fonts</td></tr>
+  <tr><td>Backend language</td><td>Python 3.10+ (3.12 in CI and production)</td><td>The API</td></tr>
+  <tr><td>Backend framework</td><td>Flask 3, flask-cors 4, python-dotenv 1</td><td>Routes, CORS headers, <code>.env</code> settings</td></tr>
+  <tr><td>Database</td><td>SQLite 3 (Python’s built-in <code>sqlite3</code>)</td><td>Stores every ticket in one file</td></tr>
+  <tr><td>Production server</td><td>gunicorn 23, Docker</td><td>Runs Flask on Fly.io</td></tr>
+  <tr><td>Hosting</td><td>Vercel (frontend), Fly.io (backend)</td><td>Live demo</td></tr>
+  <tr><td>Testing</td><td>pytest, Postman/Newman, Vitest, Playwright, axe-core</td><td>Section 11</td></tr>
+  <tr><td>Tools</td><td>Git and GitHub, GitHub Actions, VS Code, Postman, DevTools</td><td>Version control, CI, development</td></tr>
+  <tr><td>Map data</td><td>OpenStreetMap</td><td>Truman campus building outlines</td></tr>
+</table>
+
+<h2>4. Repository structure</h2>
+<pre>Campus-Lost-and-Found/
+├─ backend/
+│  ├─ app.py            Flask API: routes, validation
+│  ├─ seed.py           5 sample reports
+│  ├─ requirements.txt  Python packages
+│  ├─ .env.example      settings template
+│  ├─ Dockerfile        production image
+│  ├─ fly.toml          Fly.io config
+│  └─ tests/test_api.py pytest suite (31 tests)
+├─ frontend/
+│  ├─ src/api/          HTTP client, mock API
+│  ├─ src/pages/        the five pages
+│  ├─ src/components/   form, ticket panel, map
+│  ├─ src/validation.ts form rules
+│  ├─ e2e/              Playwright tests
+│  ├─ vite.config.ts    dev server, /api proxy
+│  └─ vercel.json       production rewrites
+├─ scripts/             load_demo_data.py
+├─ tests/postman/       Postman collection
+├─ docs/                manuals, design, tests
+└─ .github/workflows/   CI test jobs</pre>
+
+<h2>5. Backend modules</h2>
+<p>The whole API lives in <code>backend/app.py</code> (about 350 lines). It uses an <b>application factory</b>, <code>create_app(db_path)</code>, so the tests can create a fresh app with a temporary database for each test.</p>
+<table>
+  <tr><th style="width:30%">Function</th><th>What it does</th></tr>
+  <tr><td><code>create_app(db_path)</code></td><td>Builds the Flask app: picks the database path (argument, then <code>DATABASE_PATH</code> in <code>.env</code>, then <code>backend/lostfound.db</code>), creates the table, sets up CORS and registers the routes and error handlers.</td></tr>
+  <tr><td><code>init_db(db_path)</code></td><td>Runs the <code>CREATE TABLE IF NOT EXISTS</code> schema once at start-up, so it is safe to run again.</td></tr>
+  <tr><td><code>get_db()</code> / <code>close_db()</code></td><td>Opens one SQLite connection per request (stored in Flask’s <code>g</code>) and closes it when the request ends.</td></tr>
+  <tr><td><code>validate_report(data)</code></td><td>Checks a POST or PUT body: every field present and a non-empty string, <code>type</code> is lost or found, valid email, date in <code>YYYY-MM-DD</code> form and not in the future, length limits. Returns cleaned data and a dictionary of errors.</td></tr>
+  <tr><td><code>row_to_dict(row)</code></td><td>Turns a SQLite row into a dictionary that <code>jsonify</code> can send.</td></tr>
+  <tr><td><code>bad_request()</code> / <code>not_found()</code></td><td>Build the standard 400 and 404 JSON responses.</td></tr>
+  <tr><td><code>escape_like(value)</code></td><td>Escapes <code>\</code>, <code>%</code> and <code>_</code> so a search for “50%” matches the text literally.</td></tr>
+  <tr><td>Route functions</td><td><code>list_reports</code>, <code>get_report</code>, <code>create_report</code>, <code>update_report</code>, <code>claim_report</code>, <code>delete_report</code>: one per endpoint (section 7).</td></tr>
+  <tr><td>Error handlers</td><td>Return JSON (not HTML) for 404, 405 and 500, so the frontend can always read the error.</td></tr>
+</table>
+<p><b>Supporting scripts.</b> <code>backend/seed.py</code> adds 5 sample reports, only when the table is empty. <code>scripts/load_demo_data.py</code> adds 22 more realistic reports through the API (4 of them claimed); it is safe to run twice and takes <code>--base-url</code> to load the live server.</p>
+
+<h3>Configuration (<code>backend/.env</code>)</h3>
+<table>
+  <tr><th style="width:26%">Variable</th><th style="width:30%">Default</th><th>Meaning</th></tr>
+  <tr><td><code>PORT</code></td><td><code>5000</code></td><td>Port for <code>python app.py</code></td></tr>
+  <tr><td><code>FLASK_DEBUG</code></td><td><code>0</code> (template: <code>1</code>)</td><td><code>1</code> turns on auto-reload and debug pages</td></tr>
+  <tr><td><code>DATABASE_PATH</code></td><td><code>backend/lostfound.db</code></td><td>Where the SQLite file lives</td></tr>
+  <tr><td><code>CORS_ORIGINS</code></td><td><code>http://localhost:5173, http://127.0.0.1:5173</code></td><td>Frontend addresses allowed to call the API</td></tr>
+</table>
+
+<h2>6. Database</h2>
+<p>The database is one SQLite file with one table. Each row is one ticket; the frontend shows the <code>id</code> as a ticket number (<code>id</code> 27 becomes <code>LF-0027</code>).</p>
+<pre>CREATE TABLE IF NOT EXISTS reports (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    type          TEXT NOT NULL CHECK (type IN ('lost', 'found')),
+    item_name     TEXT NOT NULL,
+    category      TEXT NOT NULL,
+    description   TEXT NOT NULL,
+    location      TEXT NOT NULL,
+    date          TEXT NOT NULL,
+    contact_email TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'open'
+                  CHECK (status IN ('open', 'claimed')),
+    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);</pre>
+<table>
+  <tr><th style="width:24%">Field</th><th>Rules (checked by the API before saving)</th></tr>
+  <tr><td><code>type</code></td><td><code>lost</code> or <code>found</code> (also enforced by the <code>CHECK</code> constraint)</td></tr>
+  <tr><td><code>item_name</code></td><td>Required, at most 100 characters</td></tr>
+  <tr><td><code>category</code></td><td>Required, at most 50 characters</td></tr>
+  <tr><td><code>description</code></td><td>Required, at most 1000 characters</td></tr>
+  <tr><td><code>location</code></td><td>Required, at most 200 characters</td></tr>
+  <tr><td><code>date</code></td><td>Required, <code>YYYY-MM-DD</code>, not in the future</td></tr>
+  <tr><td><code>contact_email</code></td><td>Required, valid email form, at most 254 characters</td></tr>
+  <tr><td><code>id</code>, <code>status</code>, <code>created_at</code></td><td>Set by the server; users can’t send them</td></tr>
+</table>
+<p>Every query uses <code>?</code> placeholders, so user input is passed to SQLite as data and is never pasted into the SQL text. This prevents SQL injection; pytest checks it in <code>test_search_input_is_not_sql_injection</code>.</p>
+
+<h2>7. REST API</h2>
+<p>Base URL in development: <code>http://127.0.0.1:5000</code>. All requests and responses are JSON.</p>
+<table>
+  <tr><th style="width:12%">Method</th><th style="width:40%">Path</th><th>Success</th><th style="width:20%">Errors</th></tr>
+  <tr><td>GET</td><td><code>/api/reports?q=&amp;type=&amp;category=&amp;status=</code></td><td>200, list, newest first</td><td>400 bad filter</td></tr>
+  <tr><td>GET</td><td><code>/api/reports/&lt;id&gt;</code></td><td>200, one report</td><td>404</td></tr>
+  <tr><td>POST</td><td><code>/api/reports</code></td><td>201, the new report</td><td>400</td></tr>
+  <tr><td>PUT</td><td><code>/api/reports/&lt;id&gt;</code></td><td>200, the updated report</td><td>400, 404</td></tr>
+  <tr><td>PATCH</td><td><code>/api/reports/&lt;id&gt;/claim</code></td><td>200, status is <code>claimed</code></td><td>404</td></tr>
+  <tr><td>DELETE</td><td><code>/api/reports/&lt;id&gt;</code></td><td>200, a message</td><td>404</td></tr>
+</table>
+<p>The keyword <code>q</code> searches the item name, description and location (case-insensitive, partial words). <code>category</code> matches exactly, ignoring case. Errors always have the same shape, so the frontend can show them under the right field:</p>
+<pre>HTTP/1.1 400 BAD REQUEST
+{
+  "error": "Validation failed.",
+  "details": {
+    "contact_email":
+      "contact_email is not a valid email address."
+  }
+}</pre>
+<p>Example: create a report from the command line.</p>
+<pre>curl -X POST http://127.0.0.1:5000/api/reports \
+  -H "Content-Type: application/json" \
+  -d '{"type": "found",
+       "item_name": "Gray Hoodie",
+       "category": "Clothing",
+       "description": "Size medium, left on a chair.",
+       "location": "Magruder Hall",
+       "date": "2026-11-18",
+       "contact_email": "student4@example.com"}'
+# 201 Created: id, status "open", created_at</pre>
+
+<h2>8. Frontend modules</h2>
+<p>The frontend is a React single-page application. <code>main.tsx</code> mounts <code>App</code>, which draws the top bar and maps URLs to pages:</p>
+<table>
+  <tr><th style="width:28%">URL</th><th style="width:22%">Page</th><th>What it does and which API calls it makes</th></tr>
+  <tr><td><code>/</code></td><td><code>Home</code></td><td>Hero search, live desk totals, latest ticket, how it works, recent items, 3D campus map. <code>GET /api/reports</code> once.</td></tr>
+  <tr><td><code>/records</code></td><td><code>Records</code></td><td>Table of every ticket with search, filters, desk-total tabs and sortable columns. <code>GET /api/reports?…</code> whenever a filter changes.</td></tr>
+  <tr><td><code>/reports/:id</code></td><td><code>Records</code> + <code>TicketPanel</code></td><td>The table with one ticket open beside it: Email, Edit, Mark as claimed (<code>PATCH</code>), Delete (<code>DELETE</code>).</td></tr>
+  <tr><td><code>/reports/new</code></td><td><code>NewReport</code></td><td>Empty <code>ReportForm</code>; <code>POST</code>, then opens the new ticket.</td></tr>
+  <tr><td><code>/reports/:id/edit</code></td><td><code>EditReport</code></td><td>Filled-in <code>ReportForm</code>; <code>PUT</code>, then back to the ticket.</td></tr>
+  <tr><td>anything else</td><td><code>NotFound</code></td><td>404 page; also shown for deleted or unknown tickets.</td></tr>
+</table>
+<table>
+  <tr><th style="width:28%">Module</th><th>Role</th></tr>
+  <tr><td><code>api/reports.ts</code></td><td>The only place that calls <code>fetch</code>. One method per endpoint (<code>list</code>, <code>get</code>, <code>create</code>, <code>update</code>, <code>claim</code>, <code>remove</code>); turns error responses into an <code>ApiError</code> with the status and field messages.</td></tr>
+  <tr><td><code>api/mock.ts</code></td><td>An in-memory fake with the same contract, used by <code>npm run dev:mock</code> and the unit tests.</td></tr>
+  <tr><td><code>validation.ts</code></td><td>The same rules as <code>validate_report()</code> in the backend, so most mistakes are caught before a request is sent.</td></tr>
+  <tr><td><code>components/ReportForm.tsx</code></td><td>The shared create/edit form: field messages, focus on the first error, server errors shown under fields.</td></tr>
+  <tr><td><code>components/TicketPanel.tsx</code></td><td>Shows one ticket and its actions, with the CLAIMED and VOID stamps.</td></tr>
+  <tr><td><code>campus.ts</code>, <code>CampusMap.tsx</code>, <code>Campus3D.tsx</code></td><td>Match a ticket’s location to a campus building and draw the 3D map with pins (three.js, loaded only on the landing page).</td></tr>
+  <tr><td><code>format.ts</code>, <code>hooks/motion.ts</code></td><td>Date and ticket-number formatting; count-up and reveal animations that respect the “reduce motion” setting.</td></tr>
+</table>
+<p>Search and filters are stored in the URL (for example <code>/records?q=toyota&amp;type=lost</code>), so a filtered view can be shared and the request is visible in DevTools.</p>
+
+<h2>9. Installation and setup</h2>
+<h3>Required software</h3>
+<ul>
+  <li><b>Python 3.10 or newer</b> (check with <code>python3 --version</code>)</li>
+  <li><b>Node.js 20 or newer</b> with npm (check with <code>node --version</code>)</li>
+  <li><b>Git</b>, to clone the repository</li>
+  <li>Optional: Postman (API tests by hand), <code>sqlite3</code> or DB Browser for SQLite (to look at the database)</li>
+</ul>
+<h3>Get the code</h3>
+<pre>git clone https://github.com/ocean985/Campus-Lost-and-Found.git
+cd Campus-Lost-and-Found</pre>
+<h3>Backend setup (terminal 1)</h3>
+<pre>cd backend
+python3 -m venv .venv
+# macOS/Linux (Windows: .venv\Scripts\activate)
+source .venv/bin/activate
+# installs Flask, flask-cors, python-dotenv
+pip install -r requirements.txt
+# optional: settings (port, database, CORS)
+cp .env.example .env
+# optional: 5 sample reports
+python seed.py</pre>
+<p>Files that are created or configured: <code>backend/.venv/</code> (the virtual environment), <code>backend/.env</code> (settings, optional, never committed) and <code>backend/lostfound.db</code> (the database, created automatically on first start). None of them is in Git.</p>
+<h3>Frontend setup (terminal 2)</h3>
+<pre>cd frontend
+# installs React, Vite, three.js, test tools
+npm install</pre>
+<p>This creates <code>frontend/node_modules/</code>. No other configuration is needed for local development.</p>
+
+<h2>10. Running the system</h2>
+<pre># terminal 1
+cd backend &amp;&amp; source .venv/bin/activate &amp;&amp; python app.py
+#   -> API on http://127.0.0.1:5000
+
+# terminal 2
+cd frontend &amp;&amp; npm run dev
+#   -> open http://localhost:5173</pre>
+<p>Optional: with the backend running, <code>python scripts/load_demo_data.py</code> adds 22 more reports so the totals and map look realistic.</p>
+<p><b>Frontend without a backend.</b> <code>npm run dev:mock</code> starts the frontend on fake in-memory data that behaves like the real API. This is useful for UI work, but it saves nothing.</p>
+<p><b>Production build.</b> <code>npm run build</code> type-checks the code and writes static files to <code>frontend/dist/</code>; <code>npm run preview</code> serves them locally.</p>
+
+<h2>11. Testing and verification</h2>
+<p>The system is tested at four layers. All four run automatically on every pull request and every push to <code>main</code> (GitHub Actions: <code>.github/workflows/tests.yml</code> and <code>frontend.yml</code>).</p>
+<h3>Backend unit tests (pytest)</h3>
+<p>31 tests in <code>backend/tests/test_api.py</code> run against a fresh temporary database. They cover every route and status code, every validation rule (missing, blank, too long, bad email, bad or future date, wrong type, invalid JSON), search and filters, SQL injection and <code>LIKE</code> wildcards in searches, data surviving an app restart, JSON 404 and 405 responses, and the CORS header.</p>
+<pre>cd backend &amp;&amp; source .venv/bin/activate
+pip install pytest
+python -m pytest -v</pre>
+<h3>API tests (Postman / Newman)</h3>
+<p>The collection sends 31 requests with 110 checks over real HTTP: create, read, search and filter, edit, claim, delete, and every 400, 404 and 405 case, including SQL injection typed into the search box. Run it in Postman (Import → Run collection) or from the command line:</p>
+<pre>npx newman run \
+  tests/postman/campus-lost-and-found.postman_collection.json</pre>
+<h3>Frontend unit tests (Vitest)</h3>
+<p>13 tests check that the form rules in <code>validation.ts</code> match the backend, that dates display correctly, and that the mock API behaves like the real one.</p>
+<pre>cd frontend &amp;&amp; npm test</pre>
+<h3>End-to-end tests (Playwright and axe-core)</h3>
+<p>15 tests drive a real Chromium browser against the real app and backend, once at desktop size and once at phone size (30 runs). They cover the full create, edit, claim and delete flow, form errors, bad data sent past the form, not-found pages and horizontal scrolling. axe-core scans every screen for accessibility problems.</p>
+<pre>cd frontend
+npx playwright install chromium
+npm run test:e2e</pre>
+<p class="note">Newman and Playwright need the backend running (<code>python seed.py &amp;&amp; python app.py</code>). They create their own report and delete it at the end, so the database is left as it was.</p>
+<h3>Manual verification checklist</h3>
+<ol>
+  <li><code>curl http://127.0.0.1:5000/api/reports</code> returns <code>200</code> and a JSON list.</li>
+  <li>Open <code>http://localhost:5173</code>: the landing page shows the desk totals.</li>
+  <li><i>Log item</i> → <i>Create ticket</i> with an empty form: a message appears under each field and DevTools → Network shows <b>no</b> request.</li>
+  <li>Fill the form in and create: <code>POST /api/reports</code> returns <code>201</code> and the new ticket opens.</li>
+  <li>Check the row in the database:<br><code>sqlite3 backend/lostfound.db "SELECT id, type, item_name, status FROM reports ORDER BY id DESC LIMIT 3;"</code></li>
+  <li>Edit the ticket (<code>PUT</code> 200), mark it claimed (<code>PATCH</code> 200, CLAIMED stamp), then delete it (<code>DELETE</code> 200, VOID stamp). Opening its old URL shows “No ticket on file”.</li>
+  <li>Stop Flask with Ctrl+C, start it again and refresh: the reports are still there.</li>
+  <li>In Postman, send a report with a bad email directly to the API: <code>400</code> with a field message, proving the backend validates on its own.</li>
+</ol>
+
+<h2>12. Deployment</h2>
+<p>The live demo is <b>https://campus-lost-found-cs315.vercel.app</b>.</p>
+<h3>Backend on Fly.io</h3>
+<p><code>backend/Dockerfile</code> builds a Python 3.12 image that runs <code>app:create_app()</code> under gunicorn on port 8080 (1 worker, 4 threads). <code>backend/fly.toml</code> sets <code>DATABASE_PATH=/data/lostfound.db</code> and mounts the persistent volume <code>lf_data</code> at <code>/data</code>, so reports survive restarts and redeploys. A health check calls <code>GET /api/reports</code> every 30 seconds. The machine stops when idle and starts again on the next request (the first request can take a few seconds).</p>
+<pre>cd backend
+# needs the Fly CLI and access to the app
+fly deploy</pre>
+<h3>Frontend on Vercel</h3>
+<p><code>frontend/vercel.json</code> builds with <code>npm run build</code>, serves <code>dist/</code>, rewrites <code>/api/*</code> to <code>https://campus-lost-found-cs315.fly.dev/api/*</code>, and sends every other path to <code>index.html</code> so React Router can handle it. The browser only ever talks to the Vercel address, so production needs no CORS setting.</p>
+<pre>cd frontend
+# needs the Vercel CLI and access to the project
+npx vercel@latest deploy --prod</pre>
+<h3>Reload demo data on the live server</h3>
+<pre>python scripts/load_demo_data.py \
+  --base-url https://campus-lost-found-cs315.fly.dev</pre>
+
+<div style="break-inside:avoid"><h2>13. Troubleshooting</h2>
+<table>
+  <tr><th style="width:36%">Problem</th><th>Cause and fix</th></tr>
+  <tr><td><code>localhost:5000</code> gives 403 with an empty page (Mac)</td><td>AirPlay Receiver also uses port 5000. Use <code>http://127.0.0.1:5000</code>, or turn AirPlay Receiver off in System Settings → General → AirDrop &amp; Handoff.</td></tr>
+  <tr><td>The app says “Can’t reach the server”</td><td>Flask isn’t running. Start it with <code>python app.py</code> in <code>backend/</code>.</td></tr>
+  <tr><td>Browser console shows a CORS error</td><td>The frontend’s address isn’t in <code>CORS_ORIGINS</code> in <code>backend/.env</code>. Add it and restart Flask.</td></tr>
+  <tr><td>Flask runs on another port</td><td>Start the frontend with <code>BACKEND_URL=http://127.0.0.1:5001 npm run dev</code>.</td></tr>
+  <tr><td><code>ModuleNotFoundError: flask</code></td><td>The virtual environment isn’t active. Run <code>source .venv/bin/activate</code> first.</td></tr>
+  <tr><td>Playwright: “Executable doesn’t exist”</td><td>Install the browser once: <code>npx playwright install chromium</code>.</td></tr>
+  <tr><td>Start again with an empty database</td><td>Stop Flask, delete <code>backend/lostfound.db</code> and start Flask again (the table is recreated).</td></tr>
+</table></div>
+
+<h2>14. Security and limitations</h2>
+<ul>
+  <li><b>Input is validated twice</b>, in the browser and in Flask, so the API is safe to call without the frontend.</li>
+  <li><b>No SQL injection:</b> every query is parameterised, and <code>LIKE</code> wildcards in searches are escaped.</li>
+  <li><b>CORS</b> only allows the frontend addresses listed in <code>CORS_ORIGINS</code>.</li>
+  <li><b>Secrets</b> go in <code>backend/.env</code>, which is in <code>.gitignore</code>.</li>
+  <li><b>No user accounts.</b> Anyone with the link can create, edit, claim or delete tickets, and contact emails are visible on tickets. This was a scope decision for the course; a real campus deployment would add sign-in (for example campus single sign-on) and give only desk staff permission to claim and delete.</li>
+  <li><b>SQLite</b> suits one desk and one server. Several servers writing at the same time would need a database server such as PostgreSQL.</li>
+</ul>
+
+</body>
+</html>
