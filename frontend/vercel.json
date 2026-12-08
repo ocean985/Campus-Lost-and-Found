@@ -5,6 +5,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://campus-lost-found-cs315.fly.dev/api/:path*" },
-    { "source": "/((?!assets/|favicon\\.svg|robots\\.txt|sitemap\\.xml|og\\.jpg).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|favicon\\.svg|robots\\.txt|sitemap\\.xml|og\\.jpg|slides\\.pdf).*)", "destination": "/index.html" }
   ]
 }

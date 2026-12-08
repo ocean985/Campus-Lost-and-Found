@@ -587,3 +587,5 @@ input, select, textarea, .type-pick { scroll-margin-top: 110px; }
 .cta h2 { font-family: var(--display); color: #fff; font-size: clamp(2.4rem, 7vw, 5.5rem); line-height: 0.95; font-weight: 800; letter-spacing: -0.03em; text-transform: uppercase; }
 .cta p { color: var(--on-navy-2); font-size: 1.15rem; margin: 18px auto 30px; max-width: 44ch; }
 .site-foot { background: #091330; color: var(--on-navy-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 20px 28px; font-size: 0.85rem; }
+.site-foot a { color: var(--on-navy); text-decoration: underline; text-underline-offset: 3px; }
+.site-foot a:hover { color: #fff; }
