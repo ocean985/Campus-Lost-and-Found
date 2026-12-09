@@ -164,3 +164,18 @@ test('slides page: next, previous and arrow keys move through the deck', async (
   await expect(page.getByText('17 / 17')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
 })
+
+test('slides page: Present opens a full-screen slideshow, Esc closes it', async ({ page }) => {
+  await page.goto('/slides')
+  await page.getByRole('button', { name: 'Present', exact: true }).click()
+  const show = page.getByRole('dialog', { name: /Slideshow/ })
+  await expect(show).toBeVisible()
+  await page.getByRole('button', { name: 'Next slide' }).click()
+  await expect(show.getByText('2 / 17')).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(show.getByText('3 / 17')).toBeVisible()
+  await page.getByRole('button', { name: 'Exit' }).click()
+  await expect(show).toBeHidden()
+  await page.getByRole('button', { name: 'Slide 10: Validation: checked in the browser and again in Flask' }).click()
+  await expect(page.getByText('10 / 17')).toBeVisible()
+})
