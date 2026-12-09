@@ -30,7 +30,7 @@ export default function App() {
         </div>
       </header>
 
-      <main id="main" className={pathname === '/' ? 'main main-home' : 'main'}>
+      <main id="main" className={pathname === '/' ? 'main main-home' : pathname === '/slides' ? 'main main-wide' : 'main'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/records" element={<Records />} />

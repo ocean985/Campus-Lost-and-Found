@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, Download } from 'lucide-react'
-import { useCallback, useEffect, useRef } from 'react'
+import { ArrowLeft, ArrowRight, Download, Play, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 // One entry per slide image in public/deck/ (01.webp, 02.webp, ...). The text is the slide's
@@ -26,13 +26,17 @@ const SLIDES = [
 
 const src = (i: number) => `/deck/${String(i + 1).padStart(2, '0')}.webp`
 
-// /slides — the final presentation, one slide at a time. Previous/Next buttons, arrow keys
-// and swiping move between slides; the slide number is kept in the URL (?s=3) so it can be shared.
+// /slides — the final presentation. The current slide fills the page; Present shows it full
+// screen like a slideshow; the grid below shows every slide. Buttons, arrow keys and swiping
+// move between slides, and the slide number is kept in the URL (?s=3) so it can be shared.
 export default function Slides() {
   const [params, setParams] = useSearchParams()
   const last = SLIDES.length - 1
   const raw = Number(params.get('s'))
   const index = Number.isInteger(raw) && raw >= 1 ? Math.min(raw, SLIDES.length) - 1 : 0
+  const [presenting, setPresenting] = useState(false)
+  const showRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLElement>(null)
   const touchX = useRef<number | null>(null)
 
   // Moves to slide i (0-based), clamped to the deck, without adding a history entry per click.
@@ -44,11 +48,37 @@ export default function Slides() {
     [last, setParams],
   )
 
+  // Opens the slideshow: a full-window layer, made truly full screen where the browser allows it.
+  function startShow() {
+    setPresenting(true)
+  }
+
+  // Closes the slideshow and leaves browser full screen if it was on.
+  const stopShow = useCallback(() => {
+    setPresenting(false)
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!presenting) return
+    showRef.current?.focus()
+    showRef.current?.requestFullscreen?.().catch(() => {})
+    // Pressing Esc in browser full screen exits it without a key event, so close the show too.
+    const onChange = () => { if (!document.fullscreenElement) setPresenting(false) }
+    document.addEventListener('fullscreenchange', onChange)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.body.style.overflow = ''
+    }
+  }, [presenting])
+
   useEffect(() => {
     document.title = `Slide ${index + 1} of ${SLIDES.length} · Campus Lost & Found`
   }, [index])
 
-  // Keyboard: arrows, Page Up/Down and space move; Home and End jump to the first and last slide.
+  // Keyboard: arrows, Page Up/Down and space move; Home and End jump to the first and last slide;
+  // F starts the slideshow and Esc ends it.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return
@@ -59,37 +89,46 @@ export default function Slides() {
       else if (['ArrowLeft', 'PageUp'].includes(e.key)) go(index - 1)
       else if (e.key === 'Home') go(0)
       else if (e.key === 'End') go(last)
+      else if (e.key === 'Escape' && presenting) stopShow()
+      else if ((e.key === 'f' || e.key === 'F') && !presenting) startShow()
       else return
       e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, index, last])
+  }, [go, index, last, presenting, stopShow])
 
   // Preloads the next slide so clicking Next shows it straight away.
   useEffect(() => {
     if (index < last) new Image().src = src(index + 1)
   }, [index, last])
 
+  // Swipe left or right on a phone to change slides.
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => (touchX.current = e.touches[0].clientX),
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (touchX.current === null) return
+      const dx = e.changedTouches[0].clientX - touchX.current
+      touchX.current = null
+      if (Math.abs(dx) > 50) go(dx < 0 ? index + 1 : index - 1)
+    },
+  }
+
   return (
     <div className="deck-page">
       <div className="deck-head">
         <h1>Project slides</h1>
-        <a className="btn" href="/slides.pdf" target="_blank" rel="noopener">
-          <Download size={16} aria-hidden="true" /> PDF
-        </a>
+        <div className="btn-row">
+          <a className="btn" href="/slides.pdf" target="_blank" rel="noopener">
+            <Download size={16} aria-hidden="true" /> PDF
+          </a>
+          <button type="button" className="btn btn-primary" onClick={startShow}>
+            <Play size={16} aria-hidden="true" /> Present
+          </button>
+        </div>
       </div>
 
-      <figure
-        className="deck-stage"
-        onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touchX.current === null) return
-          const dx = e.changedTouches[0].clientX - touchX.current
-          touchX.current = null
-          if (Math.abs(dx) > 50) go(dx < 0 ? index + 1 : index - 1)
-        }}
-      >
+      <figure ref={stageRef} className="deck-stage" {...swipe}>
         <img src={src(index)} alt={SLIDES[index]} width={1600} height={900} />
         <figcaption aria-live="polite">
           <span className="deck-count">{index + 1} / {SLIDES.length}</span> {SLIDES[index]}
@@ -100,16 +139,55 @@ export default function Slides() {
         <button type="button" className="btn btn-lg" onClick={() => go(index - 1)} disabled={index === 0}>
           <ArrowLeft size={18} aria-hidden="true" /> Previous
         </button>
-        <div className="deck-dots" aria-hidden="true">
-          {SLIDES.map((_, i) => (
-            <span key={i} className={i === index ? 'on' : undefined} />
-          ))}
-        </div>
+        <p className="deck-hint">Arrow keys or swipe to move · F to present</p>
         <button type="button" className="btn btn-primary btn-lg" onClick={() => go(index + 1)} disabled={index === last}>
           Next <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
-      <p className="deck-hint">Tip: use the arrow keys, or swipe on a phone.</p>
+
+      <section className="deck-all" aria-labelledby="deck-all-title">
+        <h2 id="deck-all-title">All slides</h2>
+        <ol className="deck-grid">
+          {SLIDES.map((title, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                className="deck-thumb"
+                aria-current={i === index ? 'true' : undefined}
+                aria-label={`Slide ${i + 1}: ${title}`}
+                onClick={() => {
+                  go(i)
+                  stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                }}
+              >
+                <img src={src(i)} alt="" loading="lazy" width={1600} height={900} />
+                <span>{i + 1}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {presenting && (
+        <div
+          ref={showRef}
+          className="deck-show"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Slideshow, slide ${index + 1} of ${SLIDES.length}`}
+          tabIndex={-1}
+          {...swipe}
+        >
+          <img src={src(index)} alt={SLIDES[index]} />
+          {/* Click the left third to go back, anywhere else to go forward. */}
+          <button type="button" className="deck-show-zone prev" aria-label="Previous slide" onClick={() => go(index - 1)} />
+          <button type="button" className="deck-show-zone next" aria-label="Next slide" onClick={() => go(index + 1)} />
+          <span className="deck-show-count" aria-live="polite">{index + 1} / {SLIDES.length}</span>
+          <button type="button" className="deck-show-exit" onClick={stopShow}>
+            <X size={18} aria-hidden="true" /> Exit
+          </button>
+        </div>
+      )}
     </div>
   )
 }
