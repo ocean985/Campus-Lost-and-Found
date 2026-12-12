@@ -154,7 +154,7 @@ website, with no technical knowledge needed. It covers:
 
 ## System manual
 
-**[📄 System Manual (PDF)](docs/SYSTEM_MANUAL.pdf)** is the developer's guide (15 pages). It covers:
+**[📄 System Manual (PDF)](docs/SYSTEM_MANUAL.pdf)** is the developer's guide (16 pages). It covers:
 
 - the architecture, with diagrams, and how the frontend, API and database talk to each other
 - the technologies and every major backend and frontend module
