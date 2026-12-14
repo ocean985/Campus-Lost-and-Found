@@ -187,3 +187,13 @@ test('team page lists all five members with GitHub and LinkedIn links', async ({
   await expect(page.getByRole('link', { name: 'Tutu Mtetwa on GitHub' })).toHaveAttribute('href', 'https://github.com/tutumtetwa')
   await expect(page.getByRole('link', { name: 'Saron Gebremichael on LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/saron-gebremichael/')
 })
+
+test('top bar links to the slides and team pages on wide screens', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Slides and Team live in the footer on phones')
+  await page.goto('/records')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('link', { name: 'Team' }).click()
+  await expect(page).toHaveURL('/team')
+  await nav.getByRole('link', { name: 'Slides' }).click()
+  await expect(page).toHaveURL('/slides')
+})

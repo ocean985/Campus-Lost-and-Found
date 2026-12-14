@@ -91,6 +91,8 @@ h1, .h1-like {
 .shell-link { color: var(--on-navy-2); text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: 6px; }
 .shell-link:hover { color: #fff; background: rgb(255 255 255 / 0.07); }
 .shell-link.active { color: #fff; }
+/* Slides and Team only show where the bar has room; on smaller screens they're in the landing footer. */
+@media (max-width: 720px) { .shell-link-extra { display: none; } }
 .shell :focus-visible { outline-color: #c9b6ee; }
 .main { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; }
 @media (min-width: 760px) { .main { padding: 32px 28px 80px; } }

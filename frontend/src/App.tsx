@@ -9,7 +9,7 @@ import Records from './pages/Records'
 import Slides from './pages/Slides'
 import Team from './pages/Team'
 
-// App shell: the top bar (brand, Records, Log item) and the page routes. Every screen renders inside <main>.
+// App shell: the top bar (brand, Records, Slides, Team, Log item) and the page routes. Every screen renders inside <main>.
 export default function App() {
   const { pathname } = useLocation()
   return (
@@ -23,6 +23,8 @@ export default function App() {
           </Link>
           <nav className="shell-nav" aria-label="Main">
             <NavLink to="/records" className="shell-link">Records</NavLink>
+            <NavLink to="/slides" className="shell-link shell-link-extra">Slides</NavLink>
+            <NavLink to="/team" className="shell-link shell-link-extra">Team</NavLink>
             <Link to="/reports/new" className="btn btn-shell" aria-label="Log item">
               <Plus size={18} strokeWidth={2.25} aria-hidden="true" />
               <span className="btn-shell-label">Log item</span>
