@@ -209,7 +209,8 @@ export default function Home() {
         <span>CS 315 Internet Programming · Fall 2026 · Truman State University</span>
         <span>
           React · Flask · SQLite ·{' '}
-          <Link to="/slides">Project slides</Link>
+          <Link to="/slides">Project slides</Link> ·{' '}
+          <Link to="/team">The team</Link>
         </span>
       </footer>
     </div>

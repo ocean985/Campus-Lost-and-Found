@@ -620,3 +620,20 @@ input, select, textarea, .type-pick { scroll-margin-top: 110px; }
 .deck-show-exit { position: absolute; top: 14px; right: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 6px; background: rgb(5 7 15 / 0.6); color: #f2f4fa; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 .deck-show-exit:hover { background: rgb(255 255 255 / 0.12); }
 @media (max-width: 560px) { .deck-hint { display: none; } .deck-nav .btn { flex: 1; } .deck-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* Team page: one card per member, initials in a navy tag, GitHub and LinkedIn links. */
+.team-page { max-width: 1080px; margin: 0 auto; }
+.team-page h1 { font-family: var(--display); text-transform: uppercase; color: var(--navy); }
+.team-lede { color: var(--ink-2); max-width: 60ch; margin: 8px 0 28px; }
+.team-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.team-card { background: var(--paper); border: var(--frame); border-radius: var(--r-lg); padding: 20px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow-lift); }
+.team-initials { display: inline-grid; place-items: center; width: 48px; height: 48px; background: var(--navy); color: var(--on-navy); font-family: var(--display); font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+.team-card h2 { font-family: var(--font); font-size: 1.2rem; font-weight: 800; color: var(--ink); }
+.team-role { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--carbon); }
+.team-did { color: var(--ink-2); flex: 1; }
+.team-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.team-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r); color: var(--navy); font-weight: 700; text-decoration: none; }
+.team-links a:hover { border-color: var(--navy); background: var(--paper-2); }
+.team-links a:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
+.team-foot { margin-top: 32px; color: var(--ink-2); overflow-wrap: anywhere; }
+.team-foot a { color: var(--navy); }

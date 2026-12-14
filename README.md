@@ -316,13 +316,15 @@ Campus-Lost-and-Found/
 
 ## Team
 
-| Member | Proposal | Build |
-|---|---|---|
-| Betel | Project overview and problem | |
-| Saron | User workflow, minimum working version | System Design, System Workflow, User's Manual |
-| Ocean | Technologies and architecture | Backend: Flask API, database, pytest suite |
-| Tutu | Testing, work plan, coordination, AI use | Frontend, Postman collection, CI |
-| Eyael | Testing, work plan, coordination, AI use | |
+| Member | Proposal | Build | Links |
+|---|---|---|---|
+| Betel Gurara | Project overview and problem | | [GitHub](https://github.com/BetelJambo-tech) · [LinkedIn](https://www.linkedin.com/in/betel-gurara/) |
+| Saron Gebremichael | User workflow, minimum working version | System Design, System Workflow, User's Manual | [GitHub](https://github.com/Saron292) · [LinkedIn](https://www.linkedin.com/in/saron-gebremichael/) |
+| Ocean Panta | Technologies and architecture | Backend: Flask API, database, pytest suite | [GitHub](https://github.com/ocean985) · [LinkedIn](https://www.linkedin.com/in/ocean-panta-65971a35b/) |
+| Tutu Mtetwa | Testing, work plan, coordination, AI use | Frontend, Postman collection, CI | [GitHub](https://github.com/tutumtetwa) · [LinkedIn](https://www.linkedin.com/in/tutu-mtetwa/) |
+| Eyael Lera | Testing, work plan, coordination, AI use | Testing, live demo | [GitHub](https://github.com/Eyael-l) · [LinkedIn](https://www.linkedin.com/in/eyaelmlera/) |
+
+The site also has a [team page](https://campus-lost-found-cs315.vercel.app/team).
 
 **How we work:** each feature goes on its own branch and into a pull request, and another member reviews it before it's merged.
 No one pushes straight to `main`. Secrets go in `backend/.env`, which git ignores.
