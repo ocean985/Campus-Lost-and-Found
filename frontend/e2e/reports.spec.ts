@@ -141,7 +141,7 @@ test('unknown tickets and pages show the not-found page', async ({ page }) => {
 })
 
 test('no horizontal scrolling on any page', async ({ page }) => {
-  for (const path of ['/', '/records', '/reports/new', '/reports/1', '/slides']) {
+  for (const path of ['/', '/records', '/reports/new', '/reports/1', '/slides', '/team']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
@@ -178,4 +178,12 @@ test('slides page: Present opens a full-screen slideshow, Esc closes it', async 
   await expect(show).toBeHidden()
   await page.getByRole('button', { name: 'Slide 10: Validation: checked in the browser and again in Flask' }).click()
   await expect(page.getByText('10 / 17')).toBeVisible()
+})
+
+test('team page lists all five members with GitHub and LinkedIn links', async ({ page }) => {
+  await page.goto('/team')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The team')
+  await expect(page.locator('.team-card')).toHaveCount(5)
+  await expect(page.getByRole('link', { name: 'Tutu Mtetwa on GitHub' })).toHaveAttribute('href', 'https://github.com/tutumtetwa')
+  await expect(page.getByRole('link', { name: 'Saron Gebremichael on LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/saron-gebremichael/')
 })

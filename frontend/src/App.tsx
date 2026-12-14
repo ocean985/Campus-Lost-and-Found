@@ -7,6 +7,7 @@ import NewReport from './pages/NewReport'
 import NotFound from './pages/NotFound'
 import Records from './pages/Records'
 import Slides from './pages/Slides'
+import Team from './pages/Team'
 
 // App shell: the top bar (brand, Records, Log item) and the page routes. Every screen renders inside <main>.
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/reports/:id" element={<Records />} />
           <Route path="/reports/:id/edit" element={<EditReport />} />
           <Route path="/slides" element={<Slides />} />
+          <Route path="/team" element={<Team />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
