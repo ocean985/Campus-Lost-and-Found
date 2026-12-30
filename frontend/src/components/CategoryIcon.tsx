@@ -17,6 +17,8 @@ const ICONS: Record<string, LucideIcon> = {
 
 // Category text is free-form in the backend, so match case-insensitively and fall back to a box.
 export default function CategoryIcon({ category, size = 22 }: { category: string; size?: number }) {
-  const Icon = ICONS[category.toLowerCase()] ?? Package
+  // Own keys only: words every object inherits (like "constructor") must fall back to the box too.
+  const key = category.toLowerCase()
+  const Icon = Object.prototype.hasOwnProperty.call(ICONS, key) ? ICONS[key] : Package
   return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />
 }

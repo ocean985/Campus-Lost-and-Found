@@ -165,6 +165,9 @@ def create_app(db_path=None):
     )
     init_db(app.config["DATABASE"])
 
+    # a report is a few KB at most, so refuse huge request bodies before reading them into memory
+    app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+
     # tells flask to run close_db at the end of every request
     app.teardown_appcontext(close_db)
 
