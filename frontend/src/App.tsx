@@ -1,4 +1,5 @@
 import { Plus, Tag } from 'lucide-react'
+import { useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Toast from './components/Toast'
 import EditReport from './pages/EditReport'
@@ -12,6 +13,10 @@ import Team from './pages/Team'
 // App shell: the top bar (brand, Records, Slides, Team, Log item) and the page routes. Every screen renders inside <main>.
 export default function App() {
   const { pathname } = useLocation()
+  // index.html ships the home page's canonical URL; point it at the page being shown.
+  useEffect(() => {
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://campus-lost-found-cs315.vercel.app${pathname}`)
+  }, [pathname])
   return (
     <div className="app">
       <a className="skip-link" href="#main">Skip to content</a>

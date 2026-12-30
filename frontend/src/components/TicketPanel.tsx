@@ -2,7 +2,7 @@ import { ArrowLeft, CircleCheck, Mail, Pencil, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/reports'
-import { formatDate, formatTimestamp, ticketNo } from '../format'
+import { formatDate, formatTimestamp, mailtoHref, ticketNo } from '../format'
 import type { Report } from '../types'
 import CategoryIcon from './CategoryIcon'
 import { StatusChip, TypeChip } from './Chips'
@@ -113,7 +113,7 @@ export default function TicketPanel({ id, onChanged, closeTo, onMissing }: Props
     }
   }
 
-  const subject = encodeURIComponent(`${ticketNo(current.id)}: ${current.item_name}`)
+  const mailto = mailtoHref(current.contact_email, `${ticketNo(current.id)}: ${current.item_name}`)
 
   return (
     <aside className={`ticket${pressed === 'void' ? ' is-voided' : ''}`} aria-labelledby="ticket-title">
@@ -152,7 +152,7 @@ export default function TicketPanel({ id, onChanged, closeTo, onMissing }: Props
           <div><dt>Logged</dt><dd className="num">{formatTimestamp(current.created_at)}</dd></div>
           <div className="field-wide">
             <dt>Contact</dt>
-            <dd><a href={`mailto:${current.contact_email}?subject=${subject}`}>{current.contact_email}</a></dd>
+            <dd><a href={mailto}>{current.contact_email}</a></dd>
           </div>
         </dl>
 
@@ -176,7 +176,7 @@ export default function TicketPanel({ id, onChanged, closeTo, onMissing }: Props
                 <CircleCheck size={17} aria-hidden="true" /> Mark as claimed
               </button>
             )}
-            <a className="btn" href={`mailto:${current.contact_email}?subject=${subject}`}>
+            <a className="btn" href={mailto}>
               <Mail size={16} aria-hidden="true" /> Email
             </a>
             <Link className="btn" to={`/reports/${current.id}/edit`}>

@@ -280,7 +280,7 @@ curl -X POST http://127.0.0.1:5000/api/reports \
 
 | What | Tool | Run it |
 |---|---|---|
-| Backend unit tests (31) | pytest | `cd backend && python -m pytest -v` |
+| Backend unit tests (32) | pytest | `cd backend && python -m pytest -v` |
 | API tests, every endpoint and error (31 requests) | Postman / Newman | `npx newman run tests/postman/campus-lost-and-found.postman_collection.json` |
 | Frontend unit tests | Vitest | `cd frontend && npm test` |
 | Browser tests against the real backend, desktop + phone, plus accessibility scans (axe-core) | Playwright | `cd frontend && npm run test:e2e` |

@@ -37,3 +37,9 @@ export function formatTimestamp(value: string): string {
 export function ticketNo(id: number): string {
   return `LF-${String(id).padStart(4, '0')}`
 }
+
+// Builds the Email link. The address is encoded so a "?" or "&" typed into the contact
+// field can't add its own subject, body or extra recipients to the message.
+export function mailtoHref(email: string, subject: string): string {
+  return `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}`
+}

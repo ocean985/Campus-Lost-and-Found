@@ -154,7 +154,7 @@ export default function ReportForm({ initial = EMPTY, submitLabel, onSubmit }: P
         <input {...field('contact_email')} type="email" autoComplete="email" inputMode="email" spellCheck={false}
           value={values.contact_email} maxLength={MAX_LENGTHS.contact_email}
           placeholder="name@truman.edu" onChange={(e) => set('contact_email', e.target.value)} />
-        <p className="hint">Who to contact about this item. Printed on the ticket.</p>
+        <p className="hint">Who to contact about this item. Anyone who visits the site can see it.</p>
         {error('contact_email')}
       </div>
 

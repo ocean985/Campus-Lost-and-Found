@@ -288,6 +288,12 @@ class ApiTests(unittest.TestCase):
             res.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173"
         )
 
+    #a huge request body is refused (413) and nothing is saved
+    def test_huge_body_is_refused(self):
+        res = self.create(description="x" * 100_000)
+        self.assertEqual(res.status_code, 413)
+        self.assertEqual(self.client.get("/api/reports").get_json(), [])
+
 
 if __name__ == "__main__":
     unittest.main()
